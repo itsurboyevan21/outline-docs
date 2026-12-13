@@ -36,3 +36,6 @@ yarn-error.log*
 *.tsbuildinfo
 
 service-worker.js
+
+# WebAssembly runtime of the outline matcher, copied by scripts/copy-ort-wasm.mjs
+/public/assets/ort/

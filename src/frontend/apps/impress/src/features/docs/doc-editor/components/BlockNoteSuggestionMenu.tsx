@@ -13,6 +13,10 @@ import {
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Icon } from '@/components';
+import { useOutlinePullStore } from '@/docs/doc-outline/stores/useOutlineStore';
+import { useFocusStore } from '@/stores/useFocusStore';
+
 import {
   DocsBlockSchema,
   DocsInlineContentSchema,
@@ -38,8 +42,10 @@ const getAISlashMenuItems = BlockNoteAI?.getAISlashMenuItems;
 
 export const BlockNoteSuggestionMenu = ({
   aiAllowed,
+  outlineAllowed = false,
 }: {
   aiAllowed: boolean;
+  outlineAllowed?: boolean;
 }) => {
   const editor = useBlockNoteEditor<
     DocsBlockSchema,
@@ -62,8 +68,29 @@ export const BlockNoteSuggestionMenu = ({
         ),
     );
 
+    const outlineItems: DefaultReactSuggestionItem[] = outlineAllowed
+      ? [
+          {
+            title: t('Pull from outline', {
+              description: 'Slash menu item opening the outline picker',
+            }),
+            subtext: t('Bring in the best matching point of your outline', {
+              description: 'Description of the pull from outline slash item',
+            }),
+            aliases: ['outline', 'pull', 'data', 'chart', 'argument'],
+            group: basicBlocksName,
+            icon: <Icon iconName="playlist_add" $size="18px" />,
+            onItemClick: () => {
+              useFocusStore.getState().addLastFocus(editor.domElement ?? null);
+              useOutlinePullStore.getState().open();
+            },
+          },
+        ]
+      : [];
+
     const combinedMenu = combineByGroup(
       defaultMenu,
+      outlineItems,
       getPageBreakReactSlashMenuItems(editor),
       getMultiColumnSlashMenuItems?.(editor) || [],
       getPdfReactSlashMenuItems(editor, t, fileBlocksName),
@@ -94,6 +121,7 @@ export const BlockNoteSuggestionMenu = ({
     fileBlocksName,
     basicBlocksName,
     aiAllowed,
+    outlineAllowed,
     getInterlinkingMenuItems,
   ]);
 

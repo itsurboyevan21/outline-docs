@@ -9,6 +9,8 @@ and this project adheres to
 ### Added
 
 - ✨(frontend) let an instance turn the posthog pageviews off
+- ✨(frontend) add a hidden outline and a button pulling its points in
+- ✨(backend) add a private outline endpoint to documents
 - ✨(backend) allow OIDC back-channel logout configuration #2953
 - 🔒️(frontend) add a configurable Content-Security-Policy to the pages #3100
 - ✨(frontend) mark the current user in mention suggestions #3032

@@ -6,7 +6,9 @@
   "license": "MIT",
   "private": true,
   "scripts": {
+    "predev": "node scripts/copy-ort-wasm.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/copy-ort-wasm.mjs",
     "build": "prettier --check . && yarn stylelint && next build --webpack",
     "postbuild": "node scripts/postbuild.mjs",
     "build:ci": "cp .env.development .env.local && yarn build",
@@ -21,6 +23,7 @@
   },
   "dependencies": {
     "@ai-sdk/openai": "3.0.119",
+    "@anthropic-ai/sdk": "1.20.0",
     "@blocknote/code-block": "0.57.1",
     "@blocknote/core": "0.57.1",
     "@blocknote/diagram-block": "0.57.1",
@@ -39,6 +42,7 @@
     "@fontsource-variable/material-symbols-outlined": "5.3.9",
     "@fontsource/material-icons": "5.3.0",
     "@gouvfr-lasuite/ui-components": "2.0.0",
+    "@huggingface/transformers": "4.3.2",
     "@lottiefiles/dotlottie-react": "^0.22.0",
     "@mantine/core": "9.8.3",
     "@mantine/hooks": "9.8.3",

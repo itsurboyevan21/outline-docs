@@ -48,6 +48,7 @@ import {
 } from '@/docs/doc-comments';
 import { DocsFindReplaceStyle } from '@/docs/doc-find-replace/styles';
 import { type Doc } from '@/docs/doc-management/types';
+import { useOutlinePullShortcut } from '@/docs/doc-outline/hooks/useOutlinePullShortcut';
 import { avatarUrlFromName, useAuth } from '@/features/auth';
 import { useRightPanelStore } from '@/features/right-panel/stores/useRightPanelStore';
 import { useAnalytics } from '@/libs/Analytics';
@@ -361,6 +362,8 @@ export const BlockNoteEditor = ({ doc, provider }: BlockNoteEditorProps) => {
 
   useShortcuts(editor, refEditorContainer.current);
 
+  useOutlinePullShortcut(editor, !!user && !!doc.abilities.update);
+
   useUploadStatus(editor);
 
   useScrollToBlockAnchor(editor);
@@ -400,7 +403,10 @@ export const BlockNoteEditor = ({ doc, provider }: BlockNoteEditorProps) => {
         {aiBlockNoteAllowed && AIMenuController && AIMenu && (
           <AIMenuController aiMenu={AIMenu} />
         )}
-        <BlockNoteSuggestionMenu aiAllowed={aiBlockNoteAllowed} />
+        <BlockNoteSuggestionMenu
+          aiAllowed={aiBlockNoteAllowed}
+          outlineAllowed={!!user && !!doc.abilities.update}
+        />
         <BlockNoteToolbar aiAllowed={aiBlockNoteAllowed} />
         <DocsSideMenu />
         {showComments && <FloatingComposerController />}
