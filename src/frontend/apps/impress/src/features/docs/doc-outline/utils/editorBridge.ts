@@ -65,7 +65,8 @@ const isEmptyParagraph = (block: OutlineBlock) =>
 
 /**
  * Insert blocks after the block at the cursor, or in place of it when it is
- * an empty line, and put the cursor after them so writing goes on.
+ * an empty line, and put the cursor on a fresh line after them so writing
+ * goes on.
  */
 export const insertBlocksAtCursor = (
   editor: DocsBlockNoteEditor,
@@ -88,17 +89,13 @@ export const insertBlocksAtCursor = (
     return;
   }
   try {
-    if (Array.isArray(last.content)) {
-      editor.setTextCursorPosition(last.id, 'end');
-    } else {
-      // A chart or a table: open a line after it to keep writing
-      const [paragraph] = editor.insertBlocks(
-        [{ type: 'paragraph' }],
-        last.id,
-        'after',
-      );
-      editor.setTextCursorPosition(paragraph.id, 'start');
-    }
+    // Open a line after the pull: the writer goes on in their own words
+    const [paragraph] = editor.insertBlocks(
+      [{ type: 'paragraph' }],
+      last.id,
+      'after',
+    );
+    editor.setTextCursorPosition(paragraph.id, 'start');
     editor.focus();
   } catch {
     // The cursor is a convenience: never fail the insertion for it

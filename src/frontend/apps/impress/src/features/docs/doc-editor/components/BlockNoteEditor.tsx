@@ -48,6 +48,7 @@ import {
 } from '@/docs/doc-comments';
 import { DocsFindReplaceStyle } from '@/docs/doc-find-replace/styles';
 import { type Doc } from '@/docs/doc-management/types';
+import { OutlinePullMenu } from '@/docs/doc-outline/components/OutlinePullMenu';
 import { useOutlinePullShortcut } from '@/docs/doc-outline/hooks/useOutlinePullShortcut';
 import { avatarUrlFromName, useAuth } from '@/features/auth';
 import { useRightPanelStore } from '@/features/right-panel/stores/useRightPanelStore';
@@ -407,6 +408,7 @@ export const BlockNoteEditor = ({ doc, provider }: BlockNoteEditorProps) => {
           aiAllowed={aiBlockNoteAllowed}
           outlineAllowed={!!user && !!doc.abilities.update}
         />
+        {!!user && !!doc.abilities.update && <OutlinePullMenu docId={doc.id} />}
         <BlockNoteToolbar aiAllowed={aiBlockNoteAllowed} />
         <DocsSideMenu />
         {showComments && <FloatingComposerController />}

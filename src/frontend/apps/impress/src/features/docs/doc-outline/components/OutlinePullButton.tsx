@@ -1,48 +1,41 @@
-import { Button, ButtonElement } from '@gouvfr-lasuite/ui-components';
-import { useRef } from 'react';
+import { Button } from '@gouvfr-lasuite/ui-components';
 import { useTranslation } from 'react-i18next';
 
 import { Icon } from '@/components';
-import { useFocusStore } from '@/stores/useFocusStore';
 
 import { useOutline } from '../api/useOutline';
 import { useOutlineMatcher } from '../hooks/useOutlineMatcher';
 import { useOutlinePullStore } from '../stores/useOutlineStore';
 
-export const OUTLINE_PULL_SHORTCUT = 'Ctrl/⌘ + Shift + O';
-
 /**
- * The button of the floating bar. Mounting it also warms up the matcher, so
- * the model is ready by the first pull.
+ * The button of the floating bar: it opens the hidden outline's settings
+ * (upload, replace, LLM key). Pulling happens in the draft, with `+++`.
+ * Mounting it also warms up the matcher, so the model is ready by then.
  */
 export const OutlinePullButton = ({ docId }: { docId: string }) => {
   const { t } = useTranslation();
-  const { open } = useOutlinePullStore();
-  const { addLastFocus } = useFocusStore();
-  const buttonRef = useRef<ButtonElement>(null);
+  const { openSettings } = useOutlinePullStore();
   const { data: outline } = useOutline(docId);
   useOutlineMatcher(outline);
 
-  const label = t('Pull from outline ({{shortcut}})', {
-    shortcut: OUTLINE_PULL_SHORTCUT,
-    description: 'Accessible name of the button pulling an outline item',
-  });
+  const label = t(
+    'Your hidden outline (type +++ in the draft to pull from it)',
+    {
+      description: 'Accessible name of the button opening the outline settings',
+    },
+  );
 
   return (
     <Button
-      ref={buttonRef}
       size="small"
       color="neutral"
       variant="tertiary"
       aria-label={label}
       title={label}
-      onClick={() => {
-        addLastFocus(buttonRef.current);
-        open();
-      }}
+      onClick={openSettings}
       icon={<Icon iconName="playlist_add" $size="24px" />}
     >
-      {t('Outline', { description: 'Label of the pull from outline button' })}
+      {t('Outline', { description: 'Label of the outline button' })}
     </Button>
   );
 };

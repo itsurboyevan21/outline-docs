@@ -1,9 +1,8 @@
 import { useEffect } from 'react';
 
 import { DocsBlockNoteEditor } from '@/docs/doc-editor/types';
-import { useFocusStore } from '@/stores/useFocusStore';
 
-import { useOutlinePullStore } from '../stores/useOutlineStore';
+import { openOutlinePullMenu } from '../components/OutlinePullMenu';
 
 export const isOutlinePullShortcut = (event: KeyboardEvent) =>
   (event.metaKey || event.ctrlKey) &&
@@ -11,7 +10,7 @@ export const isOutlinePullShortcut = (event: KeyboardEvent) =>
   !event.altKey &&
   event.code === 'KeyO';
 
-/** Ctrl/Cmd+Shift+O, while writing, opens the outline picker. */
+/** Ctrl/Cmd+Shift+O, while writing, opens the outline menu at the cursor. */
 export const useOutlinePullShortcut = (
   editor: DocsBlockNoteEditor | undefined,
   enabled: boolean,
@@ -27,8 +26,7 @@ export const useOutlinePullShortcut = (
       }
       event.preventDefault();
       event.stopPropagation();
-      useFocusStore.getState().addLastFocus(editor.domElement ?? null);
-      useOutlinePullStore.getState().open();
+      openOutlinePullMenu(editor);
     };
 
     document.addEventListener('keydown', handleKeyDown, true);

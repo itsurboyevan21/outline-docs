@@ -14,8 +14,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Icon } from '@/components';
-import { useOutlinePullStore } from '@/docs/doc-outline/stores/useOutlineStore';
-import { useFocusStore } from '@/stores/useFocusStore';
+import { openOutlinePullMenu } from '@/docs/doc-outline/components/OutlinePullMenu';
 
 import {
   DocsBlockSchema,
@@ -72,7 +71,7 @@ export const BlockNoteSuggestionMenu = ({
       ? [
           {
             title: t('Pull from outline', {
-              description: 'Slash menu item opening the outline picker',
+              description: 'Slash menu item opening the outline menu',
             }),
             subtext: t('Bring in the best matching point of your outline', {
               description: 'Description of the pull from outline slash item',
@@ -80,10 +79,8 @@ export const BlockNoteSuggestionMenu = ({
             aliases: ['outline', 'pull', 'data', 'chart', 'argument'],
             group: basicBlocksName,
             icon: <Icon iconName="playlist_add" $size="18px" />,
-            onItemClick: () => {
-              useFocusStore.getState().addLastFocus(editor.domElement ?? null);
-              useOutlinePullStore.getState().open();
-            },
+            // Once the slash menu has closed and cleared its query
+            onItemClick: () => setTimeout(() => openOutlinePullMenu(editor)),
           },
         ]
       : [];

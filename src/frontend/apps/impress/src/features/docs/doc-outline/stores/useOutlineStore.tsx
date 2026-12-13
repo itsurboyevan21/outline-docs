@@ -2,24 +2,14 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 interface UseOutlinePullStore {
-  isOpen: boolean;
-  /** Bumped on each opening, so the picker re-reads the cursor. */
-  openCount: number;
   isSettingsOpen: boolean;
-  open: () => void;
-  close: () => void;
   openSettings: () => void;
   closeSettings: () => void;
 }
 
 export const useOutlinePullStore = create<UseOutlinePullStore>((set) => ({
-  isOpen: false,
-  openCount: 0,
   isSettingsOpen: false,
-  open: () =>
-    set((state) => ({ isOpen: true, openCount: state.openCount + 1 })),
-  close: () => set({ isOpen: false }),
-  openSettings: () => set({ isSettingsOpen: true, isOpen: false }),
+  openSettings: () => set({ isSettingsOpen: true }),
   closeSettings: () => set({ isSettingsOpen: false }),
 }));
 

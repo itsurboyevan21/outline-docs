@@ -43,7 +43,7 @@ import { DEFAULT_MODELS } from '../utils/weave';
 export const OutlineSettingsModal = ({ docId }: { docId: string }) => {
   const { t } = useTranslation();
   const { toast } = useToastProvider();
-  const { closeSettings, open } = useOutlinePullStore();
+  const { closeSettings } = useOutlinePullStore();
   const { editor } = useEditorStore();
   const { uploadFile } = useUploadFile(docId);
   const { data: outline } = useOutline(docId);
@@ -181,13 +181,7 @@ export const OutlineSettingsModal = ({ docId }: { docId: string }) => {
       }
       rightActions={
         outline && !isReplacing ? (
-          <Button
-            fullWidth
-            onClick={() => {
-              closeSettings();
-              open();
-            }}
-          >
+          <Button fullWidth onClick={handleClose}>
             {t('Back to writing', {
               description: 'Button closing the outline settings',
             })}
@@ -209,6 +203,12 @@ export const OutlineSettingsModal = ({ docId }: { docId: string }) => {
                   used: usedCount,
                   description: 'Summary of the hidden outline',
                 },
+              )}
+            </Text>
+            <Text as="p" $size="sm" $margin="0">
+              {t(
+                'Type +++ while you write to pull in the point that fits your paragraph.',
+                { description: 'How to pull from the hidden outline' },
               )}
             </Text>
             <Text as="p" $size="xs" $variation="secondary" $margin="0">

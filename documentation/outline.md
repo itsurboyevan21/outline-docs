@@ -1,10 +1,20 @@
 # Hidden outline and "Pull from outline"
 
 A writer uploads their outline once. It then disappears from view, and they
-write the draft from scratch. Whenever they need a point from the outline, the
-**Outline** button (or `Ctrl/⌘ + Shift + O`, or `/outline` in the slash menu)
-reads the paragraph at the cursor and offers the data point, chart or argument
-that fits it best, with the runners-up below in case the top match is wrong.
+write the draft from scratch. Whenever they need a point from the outline,
+they type `+++`: a menu opens at the cursor, leading with the data point,
+chart or argument that fits the paragraph best.
+
+- Keep typing after `+++` to filter the outline by words.
+- The sections of the outline are listed under the matches: `Enter` on one
+  opens it, to browse the outline as a tree.
+- `Enter` inserts the highlighted point and leaves the cursor on a fresh line.
+- `Esc` closes the menu and leaves the text as typed. Nothing is ever
+  suggested unless the writer asks.
+
+`Ctrl/⌘ + Shift + O` and `/outline` in the slash menu open the same menu
+without typing the trigger. The **Outline** button of the top bar manages the
+outline itself (upload, replace, remove, LLM key).
 
 ## How it works
 
@@ -28,8 +38,8 @@ that fits it best, with the runners-up below in case the top match is wrong.
   meaning, with a keyword score (BM25) as a tie-breaker. While the model loads,
   or when it cannot load, keyword matching alone is used. Points already
   pulled are marked and rank lower.
-- **Insert**: `Enter` inserts the highlighted point after the paragraph at the
-  cursor (bullets become paragraphs).
+- **Insert**: the point goes after the paragraph at the cursor (bullets
+  become paragraphs).
 - **Weave in** (optional): `Alt + Enter` asks an LLM to write the one to three
   sentences that carry the point into the draft. The writer brings their own
   API key (Anthropic or OpenAI), set in the outline settings. The key is kept

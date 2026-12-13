@@ -7,7 +7,6 @@ import { useFindReplaceStore } from '@/docs/doc-find-replace/stores/useFindRepla
 import { DocToolBox } from '@/docs/doc-management/components/DocToolBox';
 import { useDocStore } from '@/docs/doc-management/stores/useDocStore';
 import {
-  OutlinePull,
   OutlinePullButton,
   OutlineSettingsModal,
   useOutlinePullStore,
@@ -23,15 +22,13 @@ export const DocFloatingBar = () => {
   const isDeletedDoc = !!currentDoc?.deleted_at;
   const isFindReplaceOpen = useFindReplaceStore((state) => state.isOpen);
   const { authenticated } = useAuth();
-  const isOutlineOpen = useOutlinePullStore((state) => state.isOpen);
   const isOutlineSettingsOpen = useOutlinePullStore(
     (state) => state.isSettingsOpen,
   );
   const docId = currentDoc?.id;
   useEffect(() => {
-    // The picker and the settings belong to one document
+    // The outline settings belong to one document
     return () => {
-      useOutlinePullStore.getState().close();
       useOutlinePullStore.getState().closeSettings();
     };
   }, [docId]);
@@ -45,8 +42,6 @@ export const DocFloatingBar = () => {
       <DocLeftPanelCollapseButton />
       {isFindReplaceOpen ? (
         <FindReplace />
-      ) : canUseOutline && isOutlineOpen && currentDoc ? (
-        <OutlinePull docId={currentDoc.id} />
       ) : (
         <Box $direction="row" $align="center" $gap="2xs">
           {canUseOutline && currentDoc && (
