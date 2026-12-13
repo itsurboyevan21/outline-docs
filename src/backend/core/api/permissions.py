@@ -11,6 +11,13 @@ from core.models import Document, RoleChoices, get_trashbin_cutoff
 ACTION_FOR_METHOD_TO_PERMISSION = {
     "abilities": {"GET": "retrieve"},
     "children": {"GET": "children_list", "POST": "children_create"},
+    # A private outline is a writing aid: only people who can edit may keep one
+    "outline": {
+        "GET": "update",
+        "PUT": "update",
+        "PATCH": "update",
+        "DELETE": "update",
+    },
 }
 
 

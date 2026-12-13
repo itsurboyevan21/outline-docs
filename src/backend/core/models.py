@@ -1729,6 +1729,45 @@ class DocumentFavorite(BaseModel):
         return f"{self.user!s} favorite on document {self.document!s}"
 
 
+class DocumentOutline(BaseModel):
+    """
+    A writer's private outline for a document.
+
+    The outline is uploaded once, then kept out of sight: the editor only reads
+    it to pull the item that best matches what the writer is typing. It is
+    private to its user, collaborators on the document never see it.
+    """
+
+    document = models.ForeignKey(
+        Document,
+        on_delete=models.CASCADE,
+        related_name="outlines",
+    )
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="document_outlines"
+    )
+    source_name = models.CharField(max_length=255, blank=True, default="")
+    items = models.JSONField(default=list, blank=True)
+    used_item_ids = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        db_table = "impress_document_outline"
+        verbose_name = _("Document outline")
+        verbose_name_plural = _("Document outlines")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "document"],
+                name="unique_document_outline_user",
+                violation_error_message=_(
+                    "This user already has an outline for this document."
+                ),
+            ),
+        ]
+
+    def __str__(self):
+        return f"Outline of {self.user!s} on document {self.document!s}"
+
+
 class DocumentAccess(BaseAccess):
     """Relation model to give access to a document for a user or a team with a role."""
 
