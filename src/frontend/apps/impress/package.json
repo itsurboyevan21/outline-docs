@@ -8,9 +8,8 @@
   "scripts": {
     "predev": "node scripts/copy-ort-wasm.mjs",
     "dev": "next dev",
-    "prebuild": "node scripts/copy-ort-wasm.mjs",
     "build": "prettier --check . && yarn stylelint && next build --webpack",
-    "postbuild": "node scripts/postbuild.mjs",
+    "postbuild": "node scripts/postbuild.mjs && node scripts/copy-ort-wasm.mjs out",
     "build:ci": "cp .env.development .env.local && yarn build",
     "build-theme": "cunningham -g css,ts -o src/cunningham --utility-classes && yarn prettier && yarn stylelint --fix",
     "start": "npx -y serve@latest out",

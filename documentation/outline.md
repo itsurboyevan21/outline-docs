@@ -38,9 +38,9 @@ that fits it best, with the runners-up below in case the top match is wrong.
 
 ## Operating notes
 
-- The WebAssembly runtime of the matcher is copied from `node_modules` to
-  `public/assets/ort/` by `scripts/copy-ort-wasm.mjs` (run before `yarn dev`
-  and `yarn build`) and served by the app itself.
+- The WebAssembly runtime of the matcher is copied from `node_modules` by
+  `scripts/copy-ort-wasm.mjs` (to `public/assets/ort/` before `yarn dev`, to
+  `out/assets/ort/` after `yarn build`) and served by the app itself.
 - With an enforced `FRONTEND_CSP_POLICY`, `connect-src` must allow
   `https://huggingface.co` and the hosts it redirects model downloads to
   (the base policy of [env.md](env.md) allows any `https:` host), and
