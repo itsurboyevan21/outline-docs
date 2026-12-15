@@ -8,6 +8,7 @@ import {
 } from '@blocknote/react';
 import { VariantType, useToastProvider } from '@gouvfr-lasuite/ui-components';
 import { announce } from '@react-aria/live-announcer';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   createContext,
   useCallback,
@@ -27,9 +28,12 @@ import {
   DocsInlineContentSchema,
   DocsStyleSchema,
 } from '@/docs/doc-editor/types';
+import { appendTrail } from '@/docs/doc-kit/api/kit';
+import { usePullSources } from '@/docs/doc-kit/hooks/usePullSources';
+import { isKitItemId, kitItemRef } from '@/docs/doc-kit/utils/kitItems';
 import { isSafeUrl } from '@/utils/url';
 
-import { useMarkOutlineItemUsed, useOutline } from '../api/useOutline';
+import { useMarkOutlineItemUsed } from '../api/useOutline';
 import { MatcherStatus, useOutlineMatcher } from '../hooks/useOutlineMatcher';
 import {
   useOutlinePullStore,
@@ -339,7 +343,9 @@ export const OutlinePullMenu = ({ docId }: { docId: string }) => {
     selector: (state) =>
       !!state?.show && state.triggerCharacter === OUTLINE_TRIGGER,
   });
-  const { data: outline } = useOutline(docId);
+  const queryClient = useQueryClient();
+  // The outline, plus the figures of the shelf and the charts already made
+  const { pullable: outline } = usePullSources(docId);
   const { rank, status } = useOutlineMatcher(outline);
   const { mutate: markUsed } = useMarkOutlineItemUsed(docId);
   const weaveSettings = useWeaveSettingsStore();
@@ -408,8 +414,27 @@ export const OutlinePullMenu = ({ docId }: { docId: string }) => {
           // The paragraph is gone: insert where the writer is now
         }
       }
-      insertBlocksAtCursor(editor, blocks);
-      markUsed(item.id);
+      const blockIds = insertBlocksAtCursor(editor, blocks);
+      const fromKit = isKitItemId(item.id);
+      if (!fromKit) {
+        markUsed(item.id);
+      }
+      // Where it comes from stays attached to the draft, out of sight
+      void appendTrail(queryClient, docId, [
+        {
+          block_ids: blockIds,
+          kind: !fromKit
+            ? 'outline'
+            : item.kind === 'chart'
+              ? 'chart'
+              : 'dataset',
+          ref: fromKit ? kitItemRef(item.id) : item.id,
+          label: fromKit
+            ? item.context
+            : item.context || item.text.slice(0, 80),
+          text: item.text,
+        },
+      ]);
       announce(
         t('Pulled from your outline', {
           description:
@@ -418,7 +443,7 @@ export const OutlinePullMenu = ({ docId }: { docId: string }) => {
         'polite',
       );
     },
-    [editor, markUsed, t],
+    [docId, editor, markUsed, queryClient, t],
   );
 
   const weave = useCallback(

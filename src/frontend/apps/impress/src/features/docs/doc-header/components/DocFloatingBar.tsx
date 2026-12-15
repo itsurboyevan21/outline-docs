@@ -4,6 +4,7 @@ import { Box } from '@/components';
 import { CardFloatingBar, FloatingBar } from '@/components/FloatingBar';
 import { FindReplace } from '@/docs/doc-find-replace/components/FindReplace';
 import { useFindReplaceStore } from '@/docs/doc-find-replace/stores/useFindReplaceStore';
+import { KitButton, KitModal, useKitStore } from '@/docs/doc-kit';
 import { DocToolBox } from '@/docs/doc-management/components/DocToolBox';
 import { useDocStore } from '@/docs/doc-management/stores/useDocStore';
 import {
@@ -25,11 +26,13 @@ export const DocFloatingBar = () => {
   const isOutlineSettingsOpen = useOutlinePullStore(
     (state) => state.isSettingsOpen,
   );
+  const isKitOpen = useKitStore((state) => state.isOpen);
   const docId = currentDoc?.id;
   useEffect(() => {
-    // The outline settings belong to one document
+    // The outline settings and the kit belong to one document
     return () => {
       useOutlinePullStore.getState().closeSettings();
+      useKitStore.getState().close();
     };
   }, [docId]);
 
@@ -47,6 +50,7 @@ export const DocFloatingBar = () => {
           {canUseOutline && currentDoc && (
             <OutlinePullButton docId={currentDoc.id} />
           )}
+          {canUseOutline && currentDoc && <KitButton />}
           {!isDeletedDoc && currentDoc && <DocShareButton doc={currentDoc} />}
           <CardFloatingBar>
             <RightPanelCollapseButton />
@@ -58,6 +62,9 @@ export const DocFloatingBar = () => {
       )}
       {canUseOutline && isOutlineSettingsOpen && currentDoc && (
         <OutlineSettingsModal docId={currentDoc.id} />
+      )}
+      {canUseOutline && isKitOpen && currentDoc && (
+        <KitModal docId={currentDoc.id} title={currentDoc.title ?? ''} />
       )}
     </FloatingBar>
   );

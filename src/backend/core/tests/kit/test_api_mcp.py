@@ -1,5 +1,7 @@
 """Test the MCP endpoint of the writing kit."""
 
+import json
+
 import pytest
 from rest_framework.test import APIClient
 
@@ -28,11 +30,9 @@ def agent_fixture():
         )
 
     def tool(name, arguments=None):
-        import json
-
-        result = call("tools/call", {"name": name, "arguments": arguments or {}}).json()[
-            "result"
-        ]
+        result = call(
+            "tools/call", {"name": name, "arguments": arguments or {}}
+        ).json()["result"]
         text = result["content"][0]["text"]
         return (text if result["isError"] else json.loads(text)), result["isError"]
 
@@ -149,12 +149,14 @@ def test_api_mcp_chart_requests(agent):
     request.refresh_from_db()
     assert request.svg == SVG and request.title == "Cloud"
 
-    added, is_error = tool("submit_chart", {"svg": SVG, "data": {"rows": []}})
+    _added, is_error = tool("submit_chart", {"svg": SVG, "data": {"rows": []}})
     assert not is_error
     assert models.Chart.objects.filter(user=user, status="done").count() == 2
 
     document = factories.DocumentFactory(link_reach="restricted")
-    _error, is_error = tool("submit_chart", {"svg": SVG, "document_id": str(document.id)})
+    _error, is_error = tool(
+        "submit_chart", {"svg": SVG, "document_id": str(document.id)}
+    )
     assert is_error
 
     failing = models.Chart.objects.create(user=user, route="agent")

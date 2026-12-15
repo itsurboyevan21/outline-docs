@@ -1795,9 +1795,7 @@ class ShelfSource(BaseModel):
         null=True,
         blank=True,
     )
-    kind = models.CharField(
-        max_length=20, choices=Kind.choices, default=Kind.DATASET
-    )
+    kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.DATASET)
     name = models.CharField(max_length=255)
     description = models.TextField(blank=True, default="", max_length=2000)
     source = models.CharField(max_length=1000, blank=True, default="")
@@ -1913,9 +1911,7 @@ class StylePack(BaseModel):
     whatever draws their charts. The editor has no chart styling of its own.
     """
 
-    user = models.ForeignKey(
-        User, on_delete=models.CASCADE, related_name="style_packs"
-    )
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="style_packs")
     name = models.CharField(max_length=100)
     skill = models.TextField(blank=True, default="")
     post_template = models.TextField(blank=True, default="")

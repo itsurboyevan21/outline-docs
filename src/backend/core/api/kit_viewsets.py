@@ -9,6 +9,8 @@ from core import models
 
 from . import kit_serializers, permissions
 
+# pylint: disable=too-many-ancestors
+
 
 class OwnedViewSet(viewsets.ModelViewSet):
     """Resources private to their user: a writer only ever sees their own."""

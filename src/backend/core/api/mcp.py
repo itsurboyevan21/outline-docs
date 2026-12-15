@@ -32,7 +32,7 @@ MAX_ROWS = 2000
 SVG_RULES = (
     "Send the chart as one standalone <svg> element with width, height and "
     "viewBox. Follow the writer's chart skill (get_style_pack) for its look. "
-    "For a logo of the bank write <image href=\"logo:NAME\" .../>: the editor "
+    'For a logo of the bank write <image href="logo:NAME" .../>: the editor '
     "embeds the image itself. No <script>, no external images."
 )
 
@@ -57,7 +57,7 @@ def _str(args, name, required=False, max_length=200_000):
 def _get(queryset, pk, what):
     try:
         found = queryset.filter(pk=pk).first()
-    except (ValueError, TypeError, ValidationError):
+    except ValueError, TypeError, ValidationError:
         found = None
     if found is None:
         raise ToolError(f"No {what} with id '{pk}'.")
@@ -95,9 +95,9 @@ def list_sources(user, args):
     sources = models.ShelfSource.objects.filter(user=user)
     document_id = _str(args, "document_id")
     if document_id:
-        sources = sources.filter(document_id=_get(
-            models.Document.objects, document_id, "document"
-        ).id) | sources.filter(document__isnull=True)
+        sources = sources.filter(
+            document_id=_get(models.Document.objects, document_id, "document").id
+        ) | sources.filter(document__isnull=True)
     return [_source_summary(source) for source in sources[:500]]
 
 
@@ -139,7 +139,10 @@ def find_logo(user, name):
     """The logo with this name or alias, whatever the case."""
     wanted = name.strip().lower()
     for logo in models.Logo.objects.filter(user=user):
-        names = [logo.name, *[alias for alias in logo.aliases if isinstance(alias, str)]]
+        names = [
+            logo.name,
+            *[alias for alias in logo.aliases if isinstance(alias, str)],
+        ]
         if wanted in [known.strip().lower() for known in names]:
             return logo
     return None
@@ -197,9 +200,12 @@ def list_outlines(user, _args):
 def get_outline(user, args):
     """Read the hidden outline of a post."""
     outline = models.DocumentOutline.objects.filter(
-        user=user, document_id=_get(
-            models.Document.objects, _str(args, "document_id", required=True), "document"
-        ).id
+        user=user,
+        document_id=_get(
+            models.Document.objects,
+            _str(args, "document_id", required=True),
+            "document",
+        ).id,
     ).first()
     if outline is None:
         raise ToolError("The writer has no outline on this document.")
@@ -229,7 +235,9 @@ def list_chart_requests(user, _args):
 
 def submit_chart(user, args):
     """Answer a chart request, or add a chart to the library."""
-    svg = _str(args, "svg", required=True, max_length=kit_serializers.CHART_MAX_SVG_BYTES)
+    svg = _str(
+        args, "svg", required=True, max_length=kit_serializers.CHART_MAX_SVG_BYTES
+    )
     lowered = svg.lower()
     if "<svg" not in lowered or "</svg>" not in lowered:
         raise ToolError(f"'svg' must hold an <svg> element. {SVG_RULES}")
@@ -238,7 +246,9 @@ def submit_chart(user, args):
 
     request_id = _str(args, "request_id")
     if request_id:
-        chart = _get(models.Chart.objects.filter(user=user), request_id, "chart request")
+        chart = _get(
+            models.Chart.objects.filter(user=user), request_id, "chart request"
+        )
     else:
         chart = models.Chart(user=user, route=models.Chart.Route.AGENT)
         document_id = _str(args, "document_id")
@@ -367,7 +377,11 @@ TOOLS = {
 
 def rpc_error(message_id, code, message):
     """A JSON-RPC error."""
-    return {"jsonrpc": "2.0", "id": message_id, "error": {"code": code, "message": message}}
+    return {
+        "jsonrpc": "2.0",
+        "id": message_id,
+        "error": {"code": code, "message": message},
+    }
 
 
 @method_decorator(csrf_exempt, name="dispatch")
@@ -408,11 +422,15 @@ class MCPView(View):
         """Handle one JSON-RPC message."""
         user = self.authenticate(request, key)
         if user is None:
-            response = JsonResponse({"error": "Invalid or missing agent token."}, status=401)
+            response = JsonResponse(
+                {"error": "Invalid or missing agent token."}, status=401
+            )
             response["WWW-Authenticate"] = "Bearer"
             return response
         if len(request.body) > MAX_BODY_BYTES:
-            return JsonResponse(rpc_error(None, -32600, "Request too large."), status=413)
+            return JsonResponse(
+                rpc_error(None, -32600, "Request too large."), status=413
+            )
         try:
             message = json.loads(request.body)
         except ValueError:

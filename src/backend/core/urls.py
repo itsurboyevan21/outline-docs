@@ -19,9 +19,7 @@ router.register("shelf", kit_viewsets.ShelfSourceViewSet, basename="shelf")
 router.register("logos", kit_viewsets.LogoViewSet, basename="logos")
 router.register("charts", kit_viewsets.ChartViewSet, basename="charts")
 router.register("style-packs", kit_viewsets.StylePackViewSet, basename="style_packs")
-router.register(
-    "agent-tokens", kit_viewsets.AgentTokenViewSet, basename="agent_tokens"
-)
+router.register("agent-tokens", kit_viewsets.AgentTokenViewSet, basename="agent_tokens")
 
 # - Routes nested under a document
 document_related_router = DefaultRouter()

@@ -47,6 +47,7 @@ import {
   useOpenCommentAnchor,
 } from '@/docs/doc-comments';
 import { DocsFindReplaceStyle } from '@/docs/doc-find-replace/styles';
+import { useChartHotkey } from '@/docs/doc-kit/hooks/useChartHotkey';
 import { type Doc } from '@/docs/doc-management/types';
 import { OutlinePullMenu } from '@/docs/doc-outline/components/OutlinePullMenu';
 import { useOutlinePullShortcut } from '@/docs/doc-outline/hooks/useOutlinePullShortcut';
@@ -115,7 +116,9 @@ const baseBlockNoteSchema = withPageBreak(
       interlinkingLinkInline: InterlinkingLinkInlineContent,
       mentionSearchInline: MentionSearchInlineContent,
       userMentionInline: UserMentionInlineContent,
-      math: createReactInlineMathSpec(),
+      // Without its typing shortcut: `$…$` turned every pair of dollar amounts
+      // of a sentence into a formula. Inline math stays in the slash menu.
+      math: { ...createReactInlineMathSpec(), extensions: [] },
     },
   }),
 );
@@ -364,6 +367,8 @@ export const BlockNoteEditor = ({ doc, provider }: BlockNoteEditorProps) => {
   useShortcuts(editor, refEditorContainer.current);
 
   useOutlinePullShortcut(editor, !!user && !!doc.abilities.update);
+
+  useChartHotkey(editor, doc.id, !!user && !!doc.abilities.update);
 
   useUploadStatus(editor);
 

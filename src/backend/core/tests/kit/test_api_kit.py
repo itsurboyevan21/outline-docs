@@ -60,7 +60,9 @@ def test_api_kit_shelf_library_and_document():
         format="json",
     )
 
-    names = lambda response: sorted(source["name"] for source in response.json())
+    def names(response):
+        return sorted(source["name"] for source in response.json())
+
     assert len(client.get("/api/v1.0/shelf/").json()) == 3
     assert names(client.get(f"/api/v1.0/shelf/?document={document.id}")) == [
         "Post only"
@@ -126,7 +128,9 @@ def test_api_kit_logos():
     )
     assert created.status_code == 201, created.json()
 
-    same = client.post("/api/v1.0/logos/", {"name": "meta", "light": PNG}, format="json")
+    same = client.post(
+        "/api/v1.0/logos/", {"name": "meta", "light": PNG}, format="json"
+    )
     assert same.status_code == 400
 
     no_image = client.post("/api/v1.0/logos/", {"name": "Nvidia"}, format="json")
@@ -248,7 +252,9 @@ def test_api_kit_trail():
 
     assert client.get(url).json()["entries"] == []
     assert client.put(url, {"entries": [entry]}, format="json").status_code == 200
-    assert client.put(url, {"entries": [entry, entry]}, format="json").status_code == 200
+    assert (
+        client.put(url, {"entries": [entry, entry]}, format="json").status_code == 200
+    )
     assert len(client.get(url).json()["entries"]) == 2
     assert models.DocumentTrail.objects.count() == 1
 

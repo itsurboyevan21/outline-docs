@@ -73,9 +73,7 @@ class ShelfSourceSerializer(serializers.ModelSerializer):
             return document
         user = self.context["request"].user
         if not document.get_abilities(user).get("update"):
-            raise serializers.ValidationError(
-                _("You cannot edit this document.")
-            )
+            raise serializers.ValidationError(_("You cannot edit this document."))
         return document
 
     def validate_rows(self, rows):
@@ -150,9 +148,7 @@ class ChartSerializer(serializers.ModelSerializer):
     svg = serializers.CharField(
         required=False, allow_blank=True, max_length=CHART_MAX_SVG_BYTES
     )
-    passage = serializers.CharField(
-        required=False, allow_blank=True, max_length=20000
-    )
+    passage = serializers.CharField(required=False, allow_blank=True, max_length=20000)
     note = serializers.CharField(required=False, allow_blank=True, max_length=2000)
     outline_item_text = serializers.CharField(
         required=False, allow_blank=True, max_length=20000
@@ -191,9 +187,7 @@ class ChartSerializer(serializers.ModelSerializer):
             return document
         user = self.context["request"].user
         if not document.get_abilities(user).get("update"):
-            raise serializers.ValidationError(
-                _("You cannot edit this document.")
-            )
+            raise serializers.ValidationError(_("You cannot edit this document."))
         return document
 
     def validate_shelf_source(self, source):
@@ -233,7 +227,7 @@ class StylePackSerializer(serializers.ModelSerializer):
         read_only_fields = ["id", "created_at", "updated_at"]
 
 
-class TrailEntrySerializer(serializers.Serializer):
+class TrailEntrySerializer(serializers.Serializer):  # pylint: disable=abstract-method
     """One link between blocks of the draft and where they come from."""
 
     id = serializers.CharField(max_length=64)
