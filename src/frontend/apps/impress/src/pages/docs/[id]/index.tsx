@@ -17,6 +17,7 @@ import {
   useTrans,
 } from '@/docs/doc-management/';
 import { KEY_AUTH, setAuthUrl, useAuth } from '@/features/auth';
+import { FocusModeRoot } from '@/features/docs/doc-focus-mode';
 import { PresenterRoot } from '@/features/docs/doc-presenter';
 import { getDocChildren, subPageToTree } from '@/features/docs/doc-tree/';
 import { DocEditorSkeleton, useSkeletonStore } from '@/features/skeletons';
@@ -69,6 +70,7 @@ export function DocLayout() {
           <DocPage id={id} />
         </MainLayout>
         <PresenterRoot />
+        <FocusModeRoot />
       </TreeProvider>
     </>
   );
