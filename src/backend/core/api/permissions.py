@@ -18,6 +18,8 @@ ACTION_FOR_METHOD_TO_PERMISSION = {
         "PATCH": "update",
         "DELETE": "update",
     },
+    # Same for the private source trail of a draft
+    "trail": {"GET": "update", "PUT": "update"},
 }
 
 

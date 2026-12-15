@@ -7,13 +7,21 @@ from lasuite.oidc_login.urls import urlpatterns as oidc_urls
 from lasuite.oidc_resource_server.urls import urlpatterns as oidc_resource_server_urls
 from rest_framework.routers import DefaultRouter
 
-from core.api import viewsets
+from core.api import kit_viewsets, mcp, viewsets
 from core.external_api import viewsets as external_api_viewsets
 
 # - Main endpoints
 router = DefaultRouter()
 router.register("documents", viewsets.DocumentViewSet, basename="documents")
 router.register("users", viewsets.UserViewSet, basename="users")
+# - Writing kit: private to each writer
+router.register("shelf", kit_viewsets.ShelfSourceViewSet, basename="shelf")
+router.register("logos", kit_viewsets.LogoViewSet, basename="logos")
+router.register("charts", kit_viewsets.ChartViewSet, basename="charts")
+router.register("style-packs", kit_viewsets.StylePackViewSet, basename="style_packs")
+router.register(
+    "agent-tokens", kit_viewsets.AgentTokenViewSet, basename="agent_tokens"
+)
 
 # - Routes nested under a document
 document_related_router = DefaultRouter()
@@ -82,6 +90,13 @@ urlpatterns = [
         ),
     ),
     path(f"api/{settings.API_VERSION}/config/", viewsets.ConfigView.as_view()),
+    # The writer's own agent reaches their writing kit through MCP
+    path(f"api/{settings.API_VERSION}/mcp/", mcp.MCPView.as_view(), name="mcp"),
+    path(
+        f"api/{settings.API_VERSION}/mcp/<str:key>/",
+        mcp.MCPView.as_view(),
+        name="mcp_with_key",
+    ),
     # Public keys validating the tokens we issue to call external services.
     # Nested under "api/" because this is the only prefix routed to the backend
     # by the ingress, a root "/.well-known/" would be served by the frontend.

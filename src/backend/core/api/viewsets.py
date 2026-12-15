@@ -87,7 +87,7 @@ from core.utils.users import users_sharing_documents_with
 from core.utils.yjs import extract_attachments_from_update
 
 from ..enums import FeatureFlag, SearchType
-from . import permissions, serializers, utils
+from . import kit_serializers, permissions, serializers, utils
 from .filters import (
     DocumentFilter,
     ListDocumentFilter,
@@ -2169,6 +2169,37 @@ class DocumentViewSet(
             serializer.data,
             status=drf.status.HTTP_201_CREATED if is_new else drf.status.HTTP_200_OK,
         )
+
+    @drf.decorators.action(detail=True, methods=["get", "put"], url_path="trail")
+    def trail(self, request, *args, **kwargs):
+        """
+        Read or replace the private source trail of the logged-in user: where
+        what they pulled into this draft comes from.
+        """
+        if not request.user.is_authenticated:
+            raise drf.exceptions.NotAuthenticated()
+
+        document = self.get_object()
+        trail = models.DocumentTrail.objects.filter(
+            document=document, user=request.user
+        ).first()
+
+        if request.method == "GET":
+            return drf.response.Response(
+                kit_serializers.DocumentTrailSerializer(trail).data
+                if trail
+                else {"id": None, "entries": [], "updated_at": None}
+            )
+
+        serializer = kit_serializers.DocumentTrailSerializer(trail, data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            serializer.save(document=document, user=request.user)
+        except ValidationError as error:
+            raise drf.exceptions.ValidationError(
+                {"detail": "A trail was just created, retry."}
+            ) from error
+        return drf.response.Response(serializer.data)
 
     @drf.decorators.action(detail=True, methods=["post"], url_path="attachment-upload")
     def attachment_upload(self, request, *args, **kwargs):
