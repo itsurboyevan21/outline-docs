@@ -2,6 +2,7 @@ import { Box } from '@/components';
 import { CardFloatingBar, FloatingBar } from '@/components/FloatingBar';
 import { FindReplace } from '@/docs/doc-find-replace/components/FindReplace';
 import { useFindReplaceStore } from '@/docs/doc-find-replace/stores/useFindReplaceStore';
+import { FocusModeButton } from '@/docs/doc-focus-mode';
 import { DocToolBox } from '@/docs/doc-management/components/DocToolBox';
 import { useDocStore } from '@/docs/doc-management/stores/useDocStore';
 import { DocShareButton } from '@/docs/doc-share/components/DocShareButton';
@@ -23,6 +24,7 @@ export const DocFloatingBar = () => {
         <Box $direction="row" $align="center" $gap="2xs">
           {!isDeletedDoc && currentDoc && <DocShareButton doc={currentDoc} />}
           <CardFloatingBar>
+            <FocusModeButton />
             <RightPanelCollapseButton />
             {!isDeletedDoc && currentDoc && (
               <DocToolBox doc={currentDoc} isCurrentDoc={true} />
