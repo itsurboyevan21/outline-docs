@@ -47,7 +47,10 @@ import {
   useOpenCommentAnchor,
 } from '@/docs/doc-comments';
 import { DocsFindReplaceStyle } from '@/docs/doc-find-replace/styles';
+import { useChartHotkey } from '@/docs/doc-kit/hooks/useChartHotkey';
 import { type Doc } from '@/docs/doc-management/types';
+import { OutlinePullMenu } from '@/docs/doc-outline/components/OutlinePullMenu';
+import { useOutlinePullShortcut } from '@/docs/doc-outline/hooks/useOutlinePullShortcut';
 import { avatarUrlFromName, useAuth } from '@/features/auth';
 import { useRightPanelStore } from '@/features/right-panel/stores/useRightPanelStore';
 import { useAnalytics } from '@/libs/Analytics';
@@ -113,7 +116,9 @@ const baseBlockNoteSchema = withPageBreak(
       interlinkingLinkInline: InterlinkingLinkInlineContent,
       mentionSearchInline: MentionSearchInlineContent,
       userMentionInline: UserMentionInlineContent,
-      math: createReactInlineMathSpec(),
+      // Without its typing shortcut: `$…$` turned every pair of dollar amounts
+      // of a sentence into a formula. Inline math stays in the slash menu.
+      math: { ...createReactInlineMathSpec(), extensions: [] },
     },
   }),
 );
@@ -361,6 +366,10 @@ export const BlockNoteEditor = ({ doc, provider }: BlockNoteEditorProps) => {
 
   useShortcuts(editor, refEditorContainer.current);
 
+  useOutlinePullShortcut(editor, !!user && !!doc.abilities.update);
+
+  useChartHotkey(editor, doc.id, !!user && !!doc.abilities.update);
+
   useUploadStatus(editor);
 
   useScrollToBlockAnchor(editor);
@@ -400,7 +409,11 @@ export const BlockNoteEditor = ({ doc, provider }: BlockNoteEditorProps) => {
         {aiBlockNoteAllowed && AIMenuController && AIMenu && (
           <AIMenuController aiMenu={AIMenu} />
         )}
-        <BlockNoteSuggestionMenu aiAllowed={aiBlockNoteAllowed} />
+        <BlockNoteSuggestionMenu
+          aiAllowed={aiBlockNoteAllowed}
+          outlineAllowed={!!user && !!doc.abilities.update}
+        />
+        {!!user && !!doc.abilities.update && <OutlinePullMenu docId={doc.id} />}
         <BlockNoteToolbar aiAllowed={aiBlockNoteAllowed} />
         <DocsSideMenu />
         {showComments && <FloatingComposerController />}

@@ -9,6 +9,11 @@ and this project adheres to
 ### Added
 
 - ✨(frontend) let an instance turn the posthog pageviews off
+- ✨(frontend) add the writing kit: dataset shelf, chart hotkey, logo bank,
+  style packs, source check and Substack hand-off
+- ✨(backend) add the writing kit endpoints and an MCP endpoint for agents
+- ✨(frontend) add a hidden outline and a button pulling its points in
+- ✨(backend) add a private outline endpoint to documents
 - ✨(backend) allow OIDC back-channel logout configuration #2953
 - 🔒️(frontend) add a configurable Content-Security-Policy to the pages #3100
 - ✨(frontend) mark the current user in mention suggestions #3032
@@ -21,6 +26,7 @@ and this project adheres to
 
 ### Changed
 
+- 🐛(frontend) stop turning dollar amounts into inline formulas
 - 💄(frontend) use the theme font in the editor #3020
 - ⚡️(ci) skip the checks that a change does not concern
 - ♻️(frontend) replace toast but the new ui-kit one

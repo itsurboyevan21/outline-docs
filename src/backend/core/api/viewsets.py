@@ -87,7 +87,7 @@ from core.utils.users import users_sharing_documents_with
 from core.utils.yjs import extract_attachments_from_update
 
 from ..enums import FeatureFlag, SearchType
-from . import permissions, serializers, utils
+from . import kit_serializers, permissions, serializers, utils
 from .filters import (
     DocumentFilter,
     ListDocumentFilter,
@@ -2106,6 +2106,100 @@ class DocumentViewSet(
         return drf.response.Response(
             serializer.data, status=drf.status.HTTP_201_CREATED
         )
+
+    @drf.decorators.action(
+        detail=True,
+        methods=["get", "put", "patch", "delete"],
+        url_path="outline",
+    )
+    def outline(self, request, *args, **kwargs):
+        """
+        Read, replace, update or delete the private outline of the logged-in user.
+
+        GET answers 204 until an outline is uploaded. PUT replaces the whole
+        outline (and forgets which items were used). PATCH only updates
+        `used_item_ids`.
+        """
+        if not request.user.is_authenticated:
+            raise drf.exceptions.NotAuthenticated()
+
+        document = self.get_object()
+        outline = models.DocumentOutline.objects.filter(
+            document=document, user=request.user
+        ).first()
+
+        if request.method == "GET":
+            if outline is None:
+                # Not an error: most documents have no outline
+                return drf.response.Response(status=drf.status.HTTP_204_NO_CONTENT)
+            return drf.response.Response(
+                serializers.DocumentOutlineSerializer(outline).data
+            )
+
+        if request.method == "DELETE":
+            if outline is not None:
+                outline.delete()
+            return drf.response.Response(status=drf.status.HTTP_204_NO_CONTENT)
+
+        if request.method == "PATCH":
+            if outline is None:
+                raise Http404
+            serializer = serializers.DocumentOutlineSerializer(
+                outline,
+                data={"used_item_ids": request.data.get("used_item_ids", [])},
+                partial=True,
+            )
+            serializer.is_valid(raise_exception=True)
+            serializer.save()
+            return drf.response.Response(serializer.data)
+
+        serializer = serializers.DocumentOutlineSerializer(
+            outline, data={**request.data, "used_item_ids": []}
+        )
+        serializer.is_valid(raise_exception=True)
+        is_new = outline is None
+        try:
+            serializer.save(document=document, user=request.user)
+        except ValidationError as error:
+            # Two concurrent first uploads: the unique constraint stops the second
+            raise drf.exceptions.ValidationError(
+                {"detail": "An outline was just created, retry."}
+            ) from error
+        return drf.response.Response(
+            serializer.data,
+            status=drf.status.HTTP_201_CREATED if is_new else drf.status.HTTP_200_OK,
+        )
+
+    @drf.decorators.action(detail=True, methods=["get", "put"], url_path="trail")
+    def trail(self, request, *args, **kwargs):
+        """
+        Read or replace the private source trail of the logged-in user: where
+        what they pulled into this draft comes from.
+        """
+        if not request.user.is_authenticated:
+            raise drf.exceptions.NotAuthenticated()
+
+        document = self.get_object()
+        trail = models.DocumentTrail.objects.filter(
+            document=document, user=request.user
+        ).first()
+
+        if request.method == "GET":
+            return drf.response.Response(
+                kit_serializers.DocumentTrailSerializer(trail).data
+                if trail
+                else {"id": None, "entries": [], "updated_at": None}
+            )
+
+        serializer = kit_serializers.DocumentTrailSerializer(trail, data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            serializer.save(document=document, user=request.user)
+        except ValidationError as error:
+            raise drf.exceptions.ValidationError(
+                {"detail": "A trail was just created, retry."}
+            ) from error
+        return drf.response.Response(serializer.data)
 
     @drf.decorators.action(detail=True, methods=["post"], url_path="attachment-upload")
     def attachment_upload(self, request, *args, **kwargs):

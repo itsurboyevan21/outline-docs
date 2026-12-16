@@ -4,7 +4,9 @@ Declare and configure the models for the impress core application
 
 # pylint: disable=too-many-lines
 
+import hashlib
 import operator
+import secrets
 import smtplib
 import string
 import uuid
@@ -1727,6 +1729,282 @@ class DocumentFavorite(BaseModel):
 
     def __str__(self):
         return f"{self.user!s} favorite on document {self.document!s}"
+
+
+class DocumentOutline(BaseModel):
+    """
+    A writer's private outline for a document.
+
+    The outline is uploaded once, then kept out of sight: the editor only reads
+    it to pull the item that best matches what the writer is typing. It is
+    private to its user, collaborators on the document never see it.
+    """
+
+    document = models.ForeignKey(
+        Document,
+        on_delete=models.CASCADE,
+        related_name="outlines",
+    )
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="document_outlines"
+    )
+    source_name = models.CharField(max_length=255, blank=True, default="")
+    items = models.JSONField(default=list, blank=True)
+    used_item_ids = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        db_table = "impress_document_outline"
+        verbose_name = _("Document outline")
+        verbose_name_plural = _("Document outlines")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "document"],
+                name="unique_document_outline_user",
+                violation_error_message=_(
+                    "This user already has an outline for this document."
+                ),
+            ),
+        ]
+
+    def __str__(self):
+        return f"Outline of {self.user!s} on document {self.document!s}"
+
+
+class ShelfSource(BaseModel):
+    """
+    A research source kept behind the draft: a dataset or a research document.
+
+    With a document it belongs to the shelf of that post. Without one it is in
+    the writer's permanent library, which every post of theirs can reach. A
+    source is private to its user.
+    """
+
+    class Kind(models.TextChoices):
+        """What a source holds."""
+
+        DATASET = "dataset", _("Dataset")
+        DOCUMENT = "document", _("Research document")
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="shelf_sources"
+    )
+    document = models.ForeignKey(
+        Document,
+        on_delete=models.CASCADE,
+        related_name="shelf_sources",
+        null=True,
+        blank=True,
+    )
+    kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.DATASET)
+    name = models.CharField(max_length=255)
+    description = models.TextField(blank=True, default="", max_length=2000)
+    source = models.CharField(max_length=1000, blank=True, default="")
+    columns = models.JSONField(default=list, blank=True)
+    rows = models.JSONField(default=list, blank=True)
+    text = models.TextField(blank=True, default="")
+
+    class Meta:
+        db_table = "impress_shelf_source"
+        ordering = ("-created_at",)
+        verbose_name = _("Shelf source")
+        verbose_name_plural = _("Shelf sources")
+
+    def __str__(self):
+        return f"{self.name} ({self.kind}) of {self.user!s}"
+
+
+class Logo(BaseModel):
+    """A logo of the writer's logo bank, found by name or alias by chart makers."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="logos")
+    name = models.CharField(max_length=100)
+    aliases = models.JSONField(default=list, blank=True)
+    # Images are kept as data URLs: small, and usable in a chart as they are
+    light = models.TextField(blank=True, default="")
+    dark = models.TextField(blank=True, default="")
+
+    class Meta:
+        db_table = "impress_logo"
+        ordering = ("name",)
+        verbose_name = _("Logo")
+        verbose_name_plural = _("Logos")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "name"],
+                name="unique_logo_user_name",
+                violation_error_message=_("You already have a logo with this name."),
+            ),
+        ]
+
+    def __str__(self):
+        return f"Logo {self.name} of {self.user!s}"
+
+
+class Chart(BaseModel):
+    """
+    A chart of the writer's chart library, or a request for one.
+
+    A chart starts as a request (the paragraph it must illustrate, the data
+    to draw) and is fulfilled by the writer's own LLM key in their browser or
+    by their own agent through the MCP endpoint. It keeps its data and its
+    recipe (the SVG) to be reused or redrawn.
+    """
+
+    class Status(models.TextChoices):
+        """Where a chart request stands."""
+
+        PENDING = "pending", _("Pending")
+        DONE = "done", _("Done")
+        FAILED = "failed", _("Failed")
+
+    class Route(models.TextChoices):
+        """Who draws the chart."""
+
+        KEY = "key", _("The writer's API key")
+        AGENT = "agent", _("The writer's agent")
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="charts")
+    document = models.ForeignKey(
+        Document,
+        on_delete=models.SET_NULL,
+        related_name="charts",
+        null=True,
+        blank=True,
+    )
+    shelf_source = models.ForeignKey(
+        ShelfSource,
+        on_delete=models.SET_NULL,
+        related_name="charts",
+        null=True,
+        blank=True,
+    )
+    status = models.CharField(
+        max_length=20, choices=Status.choices, default=Status.PENDING
+    )
+    route = models.CharField(max_length=20, choices=Route.choices, default=Route.KEY)
+    title = models.CharField(max_length=255, blank=True, default="")
+    passage = models.TextField(blank=True, default="", max_length=20000)
+    note = models.TextField(blank=True, default="", max_length=2000)
+    outline_item_id = models.CharField(max_length=64, blank=True, default="")
+    outline_item_text = models.TextField(blank=True, default="", max_length=20000)
+    data = models.JSONField(default=dict, blank=True)
+    svg = models.TextField(blank=True, default="")
+    image_url = models.CharField(max_length=1000, blank=True, default="")
+    missing_logos = models.JSONField(default=list, blank=True)
+    error = models.TextField(blank=True, default="", max_length=2000)
+
+    class Meta:
+        db_table = "impress_chart"
+        ordering = ("-created_at",)
+        verbose_name = _("Chart")
+        verbose_name_plural = _("Charts")
+
+    def __str__(self):
+        return f"Chart {self.title or self.id!s} of {self.user!s}"
+
+
+class StylePack(BaseModel):
+    """
+    How a writer's posts look and read: their chart skill and post template.
+
+    The skill is the writer's own agent skill (a SKILL.md), handed as is to
+    whatever draws their charts. The editor has no chart styling of its own.
+    """
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="style_packs")
+    name = models.CharField(max_length=100)
+    skill = models.TextField(blank=True, default="")
+    post_template = models.TextField(blank=True, default="")
+    is_active = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = "impress_style_pack"
+        ordering = ("name",)
+        verbose_name = _("Style pack")
+        verbose_name_plural = _("Style packs")
+
+    def __str__(self):
+        return f"Style pack {self.name} of {self.user!s}"
+
+    def save(self, *args, **kwargs):
+        """Only one pack of a writer is active at a time."""
+        super().save(*args, **kwargs)
+        if self.is_active:
+            StylePack.objects.filter(user=self.user, is_active=True).exclude(
+                pk=self.pk
+            ).update(is_active=False)
+
+
+class DocumentTrail(BaseModel):
+    """
+    Where what a writer pulled into a draft comes from.
+
+    Each entry links blocks of the draft to an outline point, a dataset or a
+    chart. It is private to its user and never shown in the document itself.
+    """
+
+    document = models.ForeignKey(
+        Document, on_delete=models.CASCADE, related_name="trails"
+    )
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="document_trails"
+    )
+    entries = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        db_table = "impress_document_trail"
+        verbose_name = _("Document source trail")
+        verbose_name_plural = _("Document source trails")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "document"],
+                name="unique_document_trail_user",
+                violation_error_message=_(
+                    "This user already has a source trail for this document."
+                ),
+            ),
+        ]
+
+    def __str__(self):
+        return f"Source trail of {self.user!s} on document {self.document!s}"
+
+
+class AgentToken(BaseModel):
+    """
+    A secret a writer gives their own agent to reach their shelf, logo bank,
+    charts and outlines through the MCP endpoint. Only its hash is stored.
+    """
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="agent_tokens"
+    )
+    name = models.CharField(max_length=100)
+    key_hash = models.CharField(max_length=64, unique=True, editable=False)
+    prefix = models.CharField(max_length=12, editable=False)
+    last_used_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "impress_agent_token"
+        ordering = ("-created_at",)
+        verbose_name = _("Agent token")
+        verbose_name_plural = _("Agent tokens")
+
+    def __str__(self):
+        return f"Agent token {self.name} of {self.user!s}"
+
+    @staticmethod
+    def hash_key(key):
+        """Hash a token as it is stored."""
+        return hashlib.sha256(key.encode()).hexdigest()
+
+    @classmethod
+    def issue(cls, user, name):
+        """Create a token and return it with its clear key, shown only once."""
+        key = f"docs_{secrets.token_urlsafe(32)}"
+        token = cls.objects.create(
+            user=user, name=name, key_hash=cls.hash_key(key), prefix=key[:10]
+        )
+        return token, key
 
 
 class DocumentAccess(BaseAccess):

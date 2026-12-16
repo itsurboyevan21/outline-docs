@@ -1,6 +1,7 @@
 """Client serializers for the impress core app."""
 # pylint: disable=too-many-lines
 
+import json
 import mimetypes
 from os.path import splitext
 
@@ -1120,3 +1121,72 @@ class SearchQueryParamDocumentSerializer(serializers.Serializer):
 
     q = serializers.CharField(required=True, allow_blank=True, trim_whitespace=True)
     document = serializers.UUIDField(required=False)
+
+
+OUTLINE_MAX_ITEMS = 2000
+OUTLINE_MAX_BYTES = 5 * 1024 * 1024
+
+
+class DocumentOutlineItemSerializer(serializers.Serializer):
+    """One piece of an outline: a data point, a chart or an argument."""
+
+    id = serializers.CharField(max_length=64)
+    kind = serializers.ChoiceField(choices=["data", "chart", "argument"])
+    text = serializers.CharField(max_length=20000, allow_blank=True)
+    context = serializers.CharField(
+        max_length=2000, allow_blank=True, required=False, default=""
+    )
+    blocks = serializers.ListField(child=serializers.DictField(), max_length=50)
+
+
+class DocumentOutlineSerializer(serializers.ModelSerializer):
+    """Serialize the private outline of the current user on a document."""
+
+    items = DocumentOutlineItemSerializer(many=True)
+    used_item_ids = serializers.ListField(
+        child=serializers.CharField(max_length=64),
+        required=False,
+        max_length=OUTLINE_MAX_ITEMS,
+    )
+
+    class Meta:
+        model = models.DocumentOutline
+        fields = [
+            "id",
+            "source_name",
+            "items",
+            "used_item_ids",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = ["id", "created_at", "updated_at"]
+
+    def validate_items(self, value):
+        """Keep the outline small enough to be loaded with the editor."""
+        if len(value) > OUTLINE_MAX_ITEMS:
+            raise serializers.ValidationError(
+                _("An outline can hold at most %(max)d items.")
+                % {"max": OUTLINE_MAX_ITEMS}
+            )
+        ids = [item["id"] for item in value]
+        if len(ids) != len(set(ids)):
+            raise serializers.ValidationError(_("Outline item ids must be unique."))
+        if len(json.dumps(value)) > OUTLINE_MAX_BYTES:
+            raise serializers.ValidationError(
+                _("This outline is too large. Upload images instead of embedding them.")
+            )
+        return value
+
+    def validate(self, attrs):
+        """Only keep used ids that point to an item of the outline."""
+        items = attrs.get("items")
+        if items is None and self.instance:
+            items = self.instance.items
+        known_ids = {item["id"] for item in items or []}
+        if "used_item_ids" in attrs:
+            attrs["used_item_ids"] = [
+                item_id
+                for item_id in dict.fromkeys(attrs["used_item_ids"])
+                if item_id in known_ids
+            ]
+        return attrs
