@@ -2,8 +2,8 @@ import { Button } from '@gouvfr-lasuite/ui-components';
 import { useTranslation } from 'react-i18next';
 
 import { Icon } from '@/components';
+import { usePullSources } from '@/docs/doc-kit/hooks/usePullSources';
 
-import { useOutline } from '../api/useOutline';
 import { useOutlineMatcher } from '../hooks/useOutlineMatcher';
 import { useOutlinePullStore } from '../stores/useOutlineStore';
 
@@ -15,8 +15,8 @@ import { useOutlinePullStore } from '../stores/useOutlineStore';
 export const OutlinePullButton = ({ docId }: { docId: string }) => {
   const { t } = useTranslation();
   const { openSettings } = useOutlinePullStore();
-  const { data: outline } = useOutline(docId);
-  useOutlineMatcher(outline);
+  const { pullable } = usePullSources(docId);
+  useOutlineMatcher(pullable);
 
   const label = t(
     'Your hidden outline (type +++ in the draft to pull from it)',

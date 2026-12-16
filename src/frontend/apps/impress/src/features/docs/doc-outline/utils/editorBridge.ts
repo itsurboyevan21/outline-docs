@@ -35,7 +35,7 @@ export const getCursorQuery = (editor: DocsBlockNoteEditor): string => {
  * (antivirus): insert it as the upload loader, which swaps in the image once
  * the file is cleared, as for any upload in the editor.
  */
-const toEditorBlock = (block: OutlineBlock): OutlineBlock => {
+export const toEditorBlock = (block: OutlineBlock): OutlineBlock => {
   const props = block.props || {};
   const url = props.url;
   if (typeof url === 'string' && url.includes(ANALYZE_URL)) {
@@ -66,14 +66,14 @@ const isEmptyParagraph = (block: OutlineBlock) =>
 /**
  * Insert blocks after the block at the cursor, or in place of it when it is
  * an empty line, and put the cursor on a fresh line after them so writing
- * goes on.
+ * goes on. Returns the ids of the inserted blocks.
  */
 export const insertBlocksAtCursor = (
   editor: DocsBlockNoteEditor,
   blocks: OutlineBlock[],
-) => {
+): string[] => {
   if (!blocks.length) {
-    return;
+    return [];
   }
   const editorBlocks = blocks.map(toEditorBlock) as Parameters<
     DocsBlockNoteEditor['insertBlocks']
@@ -83,10 +83,11 @@ export const insertBlocksAtCursor = (
   const inserted = isEmptyParagraph(block)
     ? editor.replaceBlocks([block.id], editorBlocks).insertedBlocks
     : editor.insertBlocks(editorBlocks, block.id, 'after');
+  const insertedIds = inserted.map((insertedBlock) => insertedBlock.id);
 
   const last = inserted[inserted.length - 1];
   if (!last) {
-    return;
+    return insertedIds;
   }
   try {
     // Open a line after the pull: the writer goes on in their own words
@@ -100,4 +101,5 @@ export const insertBlocksAtCursor = (
   } catch {
     // The cursor is a convenience: never fail the insertion for it
   }
+  return insertedIds;
 };

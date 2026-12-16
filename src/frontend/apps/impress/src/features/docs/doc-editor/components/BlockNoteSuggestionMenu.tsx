@@ -14,6 +14,8 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Icon } from '@/components';
+import { requestChart } from '@/docs/doc-kit/hooks/useChartHotkey';
+import { PAYWALL_MARKER } from '@/docs/doc-kit/utils/substack';
 import { openOutlinePullMenu } from '@/docs/doc-outline/components/OutlinePullMenu';
 
 import {
@@ -81,6 +83,49 @@ export const BlockNoteSuggestionMenu = ({
             icon: <Icon iconName="playlist_add" $size="18px" />,
             // Once the slash menu has closed and cleared its query
             onItemClick: () => setTimeout(() => openOutlinePullMenu(editor)),
+          },
+          {
+            title: t('Chart this paragraph', {
+              description: 'Slash menu item asking for a chart',
+            }),
+            subtext: t('Your chart maker draws it while you keep writing', {
+              description: 'Description of the chart slash item',
+            }),
+            aliases: ['chart', 'graph', 'visualize', 'plot'],
+            group: basicBlocksName,
+            icon: <Icon iconName="insert_chart" $size="18px" />,
+            onItemClick: () => setTimeout(requestChart),
+          },
+          {
+            title: t('Paywall marker', {
+              description: 'Slash menu item inserting the paywall marker',
+            }),
+            subtext: t('Marks where the paywall goes when you publish', {
+              description: 'Description of the paywall slash item',
+            }),
+            aliases: ['paywall', 'paid', 'subscribers'],
+            group: basicBlocksName,
+            icon: <Icon iconName="lock" $size="18px" />,
+            onItemClick: () => {
+              const { block } = editor.getTextCursorPosition();
+              const isEmpty =
+                block.type === 'paragraph' &&
+                Array.isArray(block.content) &&
+                block.content.length === 0;
+              const marker = isEmpty
+                ? editor.updateBlock(block, { content: PAYWALL_MARKER })
+                : editor.insertBlocks(
+                    [{ type: 'paragraph', content: PAYWALL_MARKER }],
+                    block.id,
+                    'after',
+                  )[0];
+              const [next] = editor.insertBlocks(
+                [{ type: 'paragraph' }],
+                marker.id,
+                'after',
+              );
+              editor.setTextCursorPosition(next.id, 'start');
+            },
           },
         ]
       : [];
