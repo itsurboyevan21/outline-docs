@@ -16,18 +16,22 @@ import {
   useGuarded,
 } from '@/docs/doc-kit/components/kitUi';
 import { useKitSettingsStore } from '@/docs/doc-kit/stores/useKitStore';
+import { useAuth } from '@/features/auth';
 
 import {
+  useAnswerWorkshopProposal,
   useRevertWorkshopChange,
   useSaveWorkshopSettings,
   useWorkshopChanges,
+  useWorkshopProposals,
 } from '../api/workshop';
+import { useFeatureTexts } from '../hooks/useFeatureTexts';
 import {
   useSafeMode,
   useSavedWorkshopSettings,
   useWorkshopSettings,
 } from '../hooks/useFeatures';
-import { FeatureId, howEvanWrites } from '../packages';
+import { howEvanWrites } from '../packages';
 import {
   useWorkshopSessionStore,
   useWorkshopStore,
@@ -44,81 +48,12 @@ import {
   withPackage,
 } from '../utils/profile';
 
+import { AboutSection } from './AboutSection';
+import { InterviewSection } from './InterviewSection';
+import { ProposalsSection } from './ProposalsSection';
+
 /** The entries of the history listed in the workshop. */
 const HISTORY_SHOWN = 30;
-
-const useFeatureTexts = (): Record<FeatureId, [string, string]> => {
-  const { t } = useTranslation();
-  return {
-    pull: [
-      t('Hidden outline and +++', {
-        description: 'Name of the outline feature in the workshop',
-      }),
-      t(
-        'The Outline button, and pulling points into the draft with +++ or the slash menu.',
-        { description: 'What the outline feature covers' },
-      ),
-    ],
-    shelf: [
-      t('Research shelf', {
-        description: 'Name of the shelf feature in the workshop',
-      }),
-      t(
-        'Datasets and research documents of a post, and their figures in +++.',
-        { description: 'What the shelf feature covers' },
-      ),
-    ],
-    charts: [
-      t('Charts', {
-        description: 'Name of the chart feature in the workshop',
-      }),
-      t(
-        'The chart hotkey, the chart item of the slash menu and the chart library.',
-        { description: 'What the chart feature covers' },
-      ),
-    ],
-    logos: [
-      t('Logo bank', {
-        description: 'Name of the logo feature in the workshop',
-      }),
-      t('The logos your charts can draw from.', {
-        description: 'What the logo feature covers',
-      }),
-    ],
-    style: [
-      t('Style pack', {
-        description: 'Name of the style feature in the workshop',
-      }),
-      t('Your chart skill and your post template.', {
-        description: 'What the style feature covers',
-      }),
-    ],
-    agent: [
-      t('Agent access', {
-        description: 'Name of the agent feature in the workshop',
-      }),
-      t('The tab where you create tokens for your own agent.', {
-        description: 'What the agent feature covers',
-      }),
-    ],
-    check: [
-      t('Checks', {
-        description: 'Name of the check feature in the workshop',
-      }),
-      t('Outline coverage and the sources of the figures of a draft.', {
-        description: 'What the check feature covers',
-      }),
-    ],
-    publish: [
-      t('Publishing', {
-        description: 'Name of the publish feature in the workshop',
-      }),
-      t('The Substack hand-off and the paywall marker.', {
-        description: 'What the publish feature covers',
-      }),
-    ],
-  };
-};
 
 /**
  * The workshop: where a writer bends the editor to how they work. For now a
@@ -132,6 +67,7 @@ export const WorkshopModal = () => {
   const savedSettings = useSavedWorkshopSettings();
   const { mutateAsync: save } = useSaveWorkshopSettings();
   const { mutateAsync: revert } = useRevertWorkshopChange();
+  const { mutateAsync: answer } = useAnswerWorkshopProposal();
   const { data: changes } = useWorkshopChanges();
   const { trial, startTrial, endTrial, setSafeMode } =
     useWorkshopSessionStore();
@@ -293,7 +229,12 @@ export const WorkshopModal = () => {
               size="small"
               onClick={() =>
                 void guarded(async () => {
-                  await save(trial);
+                  // A proposal is kept by the server, as a change of the agent
+                  if (trial.proposalId) {
+                    await answer({ id: trial.proposalId, action: 'keep' });
+                  } else {
+                    await save(trial);
+                  }
                   endTrial();
                 })
               }
@@ -305,6 +246,10 @@ export const WorkshopModal = () => {
             </Button>
           </Row>
         )}
+
+        <InterviewSection />
+        <ProposalsSection locked={locked} />
+        <AboutSection />
 
         <Section
           title={packageName}
@@ -566,6 +511,9 @@ export const WorkshopButton = () => {
   const open = useWorkshopStore((state) => state.open);
   const isTrying = useWorkshopSessionStore((state) => !!state.trial);
   const safeMode = useSafeMode();
+  const { authenticated } = useAuth();
+  const { data: proposals } = useWorkshopProposals(authenticated);
+  const waiting = proposals?.length ?? 0;
   const label = t('Workshop: choose the writing tools you use', {
     description: 'Accessible name of the button opening the workshop',
   });
@@ -578,7 +526,13 @@ export const WorkshopButton = () => {
       ? t('Trying a change', {
           description: 'Label of the workshop button while a setup is tried',
         })
-      : undefined;
+      : waiting
+        ? t('Proposals: {{count}}', {
+            description:
+              'Label of the workshop button when proposals are waiting',
+            count: waiting,
+          })
+        : undefined;
 
   return (
     <Button

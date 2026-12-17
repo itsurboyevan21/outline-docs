@@ -4,10 +4,10 @@ The workshop is where a writer bends the editor to how they work. The writing
 tools are no longer part of the editor itself: they belong to **packages**, and
 every feature of a package sits behind a switch.
 
-These are the first two steps of the malleable editor: the switches, and the
-safety net around every change (history, undo, try first, safe mode). The
-interview, recipes and sandboxed code blocks build on the same settings file
-and go through the same history.
+These are the first three steps of the malleable editor: the switches, the
+safety net around every change (history, undo, try first, safe mode), and the
+interview that proposes changes. Recipes and sandboxed code blocks build on
+the same settings file and go through the same history.
 
 ## For the writer
 
@@ -43,6 +43,32 @@ signed-in editor of a document, whatever is switched off.
   `?safe-mode=1` in the address (`?safe-mode=0` ends it).
 
 While a change is tried or safe mode is on, the workshop button says so.
+
+## The interview
+
+The interview asks a writer how they work, then leaves a "How I write" text
+and changes to try. It costs the instance nothing: it runs on the writer's
+own model, by one of two routes.
+
+- **My API key.** "Start the interview" in the workshop. The model asks up
+  to eight questions, one at a time, from the browser with the key of the
+  outline settings.
+- **My agent.** The writer connects their agent in the Agent tab of the kit
+  and asks it to interview them. The agent reads the setup with
+  `get_workshop`, which also tells it how to run the interview, and answers
+  with `propose_workshop_change`.
+
+Either way the result is the same: **proposals**. A model can only propose.
+
+- Each proposal has a sentence, a reason and the switches it sets. "Try"
+  turns it on in the tab, "Keep" saves it, "Drop" forgets it.
+- A kept proposal is an entry of the history, marked as made by the agent.
+- A proposal is applied to the setup as it is when it is kept: it only sets
+  its own switches.
+- "How I write" is the writer's to edit, in the workshop. A proposal can
+  carry a new text, which replaces it only when kept.
+- The workshop button shows how many proposals wait. An agent cannot have
+  more than 20 waiting.
 
 ## The first package: "How Evan writes"
 
@@ -92,5 +118,12 @@ The Kit button goes when none of its tabs is left.
   (`core/services/workshop.py`): it will hold for recipes and blocks as it
   does for switches. Every writer of the settings must go through
   `workshop.apply`, or the change cannot be undone.
+- `PATCH /api/v1.0/workshop/profile/` saves `about`, the "How I write" text.
+- `GET/POST /api/v1.0/workshop/proposals/` lists the waiting proposals and
+  notes one; `POST …/{id}/keep/` and `…/{id}/drop/` answer it. Switches
+  naming a package or a feature that does not exist are refused.
+- What an agent is told about the packages is in
+  `core/workshop_packages.py`. A test keeps it in step with the manifest of
+  the frontend: a feature added to one must be added to the other.
 - The last settings seen are kept in the browser, per user, so that a tool
   turned off does not flash on while a page loads.

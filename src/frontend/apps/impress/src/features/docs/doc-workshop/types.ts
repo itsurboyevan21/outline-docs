@@ -29,6 +29,8 @@ export interface WorkshopSettings {
 
 export interface WorkshopProfile {
   settings: WorkshopSettings;
+  /** "How I write": drafted by the interview, edited by the writer. */
+  about?: string;
   updated_at: string | null;
 }
 
@@ -57,4 +59,28 @@ export interface WorkshopChange {
 export interface WorkshopTrial {
   settings: WorkshopSettings;
   summary: string;
+  /** The proposal being tried, when the settings come from one. */
+  proposalId?: string;
 }
+
+/** One switch a proposal sets. No feature means the whole package. */
+export interface ProposedSwitch {
+  package: string;
+  feature?: string | null;
+  on: boolean;
+}
+
+/** A change suggested by the writer's agent or the interview, waiting. */
+export interface WorkshopProposal {
+  id: string;
+  summary: string;
+  reason: string;
+  switches: ProposedSwitch[];
+  about: string | null;
+  /** The setup of the writer with this proposal applied. */
+  settings: WorkshopSettings;
+  created_at: string;
+}
+
+export type ProposalInput = Pick<WorkshopProposal, 'summary'> &
+  Partial<Pick<WorkshopProposal, 'reason' | 'switches' | 'about'>>;

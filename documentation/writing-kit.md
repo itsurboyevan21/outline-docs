@@ -108,8 +108,10 @@ It only accepts an agent token, created in the Agent tab and shown once:
 
 Tools: `list_sources`, `get_source`, `list_logos`, `get_logo`,
 `get_style_pack`, `list_outlines`, `get_outline`, `list_chart_requests`,
-`submit_chart`, `fail_chart_request`. An agent reads the kit and answers chart
-requests. It cannot read or change the text of a post.
+`submit_chart`, `fail_chart_request`, and for the [workshop](./workshop.md)
+`get_workshop` and `propose_workshop_change`. An agent reads the kit, answers
+chart requests and proposes changes to the writer's setup. It cannot read or
+change the text of a post, nor change the setup by itself.
 
 ## Check
 
