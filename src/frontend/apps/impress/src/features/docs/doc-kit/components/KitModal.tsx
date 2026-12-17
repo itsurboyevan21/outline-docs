@@ -2,6 +2,7 @@ import { Button, Modal, ModalSize } from '@gouvfr-lasuite/ui-components';
 import { useTranslation } from 'react-i18next';
 
 import { Box, ButtonCloseModal, Icon, Text } from '@/components';
+import { useFeatures } from '@/docs/doc-workshop/hooks/useFeatures';
 
 import { KitTab, useKitStore } from '../stores/useKitStore';
 
@@ -25,9 +26,10 @@ export const KitModal = ({
   title: string;
 }) => {
   const { t } = useTranslation();
-  const { tab, setTab, close } = useKitStore();
+  const { tab: wantedTab, setTab, close } = useKitStore();
+  const features = useFeatures();
 
-  const tabs: [KitTab, string][] = [
+  const allTabs: [KitTab, string][] = [
     ['shelf', t('Shelf', { description: 'Tab of the research shelf' })],
     ['charts', t('Charts', { description: 'Tab of the chart library' })],
     ['logos', t('Logos', { description: 'Tab of the logo bank' })],
@@ -36,6 +38,11 @@ export const KitModal = ({
     ['check', t('Check', { description: 'Tab of coverage and fact check' })],
     ['publish', t('Publish', { description: 'Tab of the Substack export' })],
   ];
+  // A tab the writer turned off in the workshop is not part of their kit
+  const tabs = allTabs.filter(([key]) => features.has(key));
+  const tab = tabs.some(([key]) => key === wantedTab)
+    ? wantedTab
+    : tabs[0]?.[0];
 
   return (
     <Modal

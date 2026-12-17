@@ -3,8 +3,18 @@ import { persist } from 'zustand/middleware';
 
 import { ChartRoute } from '../types';
 
-export type KitTab =
-  'shelf' | 'charts' | 'logos' | 'style' | 'agent' | 'check' | 'publish';
+/** The tabs of the kit. Each one is a feature a writer can turn off. */
+export const KIT_TABS = [
+  'shelf',
+  'charts',
+  'logos',
+  'style',
+  'agent',
+  'check',
+  'publish',
+] as const;
+
+export type KitTab = (typeof KIT_TABS)[number];
 
 interface UseKitStore {
   isOpen: boolean;

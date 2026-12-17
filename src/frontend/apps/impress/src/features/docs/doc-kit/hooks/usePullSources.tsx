@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 
 import { useOutline } from '@/docs/doc-outline/api/useOutline';
 import { Outline } from '@/docs/doc-outline/types';
+import { useFeatures } from '@/docs/doc-workshop/hooks/useFeatures';
 
 import { useCharts, useShelf } from '../api/kit';
 import { buildKitItems } from '../utils/kitItems';
@@ -13,8 +14,14 @@ import { buildKitItems } from '../utils/kitItems';
  */
 export const usePullSources = (docId: string) => {
   const { data: outline } = useOutline(docId);
-  const { data: sources } = useShelf(docId);
-  const { data: charts } = useCharts();
+  // What the writer turned off in the workshop is not offered by `+++`
+  const features = useFeatures();
+  const shelfOn = features.has('shelf');
+  const chartsOn = features.has('charts');
+  const { data: shelfSources } = useShelf(docId, shelfOn);
+  const { data: allCharts } = useCharts(chartsOn);
+  const sources = shelfOn ? shelfSources : undefined;
+  const charts = chartsOn ? allCharts : undefined;
 
   const kitItems = useMemo(
     () => buildKitItems(sources, charts, docId),
