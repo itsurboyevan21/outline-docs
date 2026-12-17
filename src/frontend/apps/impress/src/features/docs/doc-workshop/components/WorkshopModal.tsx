@@ -51,6 +51,7 @@ import {
 import { AboutSection } from './AboutSection';
 import { InterviewSection } from './InterviewSection';
 import { ProposalsSection } from './ProposalsSection';
+import { RecipesSection } from './RecipesSection';
 
 /** The entries of the history listed in the workshop. */
 const HISTORY_SHOWN = 30;
@@ -335,6 +336,8 @@ export const WorkshopModal = () => {
             );
           })}
         </Section>
+
+        <RecipesSection locked={locked} />
 
         <Section
           title={t('Your setup as a file', {

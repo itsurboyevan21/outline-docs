@@ -417,6 +417,7 @@ export const BlockNoteEditor = ({ doc, provider }: BlockNoteEditorProps) => {
         <BlockNoteSuggestionMenu
           aiAllowed={aiBlockNoteAllowed}
           outlineAllowed={canUseTools}
+          docId={doc.id}
         />
         {canUseTools && features.has('pull') && (
           <OutlinePullMenu docId={doc.id} />

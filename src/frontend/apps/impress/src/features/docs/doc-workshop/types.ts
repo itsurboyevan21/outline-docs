@@ -24,6 +24,7 @@ export interface PackageState {
 export interface WorkshopSettings {
   schema?: number;
   packages?: Record<string, PackageState>;
+  recipes?: Recipe[];
   [key: string]: unknown;
 }
 
@@ -70,12 +71,34 @@ export interface ProposedSwitch {
   on: boolean;
 }
 
+/**
+ * A command of the slash menu made without code: an instruction for the
+ * writer's own model, or a text inserted as is.
+ */
+export interface Recipe {
+  id: string;
+  name: string;
+  description: string;
+  kind: 'ask' | 'template';
+  /** What of the draft the model is given. */
+  input: 'none' | 'paragraph';
+  /** More to give the model: the datasets and research of the post. */
+  source: { kind: 'shelf' } | null;
+  /** The instruction, or the Markdown of the template. */
+  prompt: string;
+  output: 'text' | 'list' | 'table';
+}
+
+export type RecipeChange =
+  { action: 'add'; recipe: Recipe } | { action: 'remove'; id: string };
+
 /** A change suggested by the writer's agent or the interview, waiting. */
 export interface WorkshopProposal {
   id: string;
   summary: string;
   reason: string;
   switches: ProposedSwitch[];
+  recipes: RecipeChange[];
   about: string | null;
   /** The setup of the writer with this proposal applied. */
   settings: WorkshopSettings;
@@ -83,4 +106,4 @@ export interface WorkshopProposal {
 }
 
 export type ProposalInput = Pick<WorkshopProposal, 'summary'> &
-  Partial<Pick<WorkshopProposal, 'reason' | 'switches' | 'about'>>;
+  Partial<Pick<WorkshopProposal, 'reason' | 'switches' | 'recipes' | 'about'>>;

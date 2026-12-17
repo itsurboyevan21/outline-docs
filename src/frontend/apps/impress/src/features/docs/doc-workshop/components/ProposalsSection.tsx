@@ -17,7 +17,8 @@ import {
 import { useFeatureTexts } from '../hooks/useFeatureTexts';
 import { FeatureId } from '../packages';
 import { useWorkshopSessionStore } from '../stores/useWorkshopStore';
-import { ProposedSwitch } from '../types';
+import { ProposedSwitch, RecipeChange } from '../types';
+import { recipeNeeds } from '../utils/recipes';
 
 /**
  * What the writer's agent or the interview suggests. Nothing here has
@@ -51,6 +52,38 @@ export const ProposalsSection = ({ locked }: { locked: boolean }) => {
         });
   };
 
+  const describeRecipe = (change: RecipeChange) => {
+    if (change.action === 'remove') {
+      return t('Removes the command /{{id}}', {
+        description: 'A proposal removing a recipe',
+        id: change.id,
+      });
+    }
+    const needs = recipeNeeds(change.recipe);
+    const reads = [
+      needs.paragraph &&
+        t('reads the paragraph at the cursor', {
+          description: 'What a proposed recipe reaches: the paragraph',
+        }),
+      needs.shelf &&
+        t('reads the shelf of the post', {
+          description: 'What a proposed recipe reaches: the shelf',
+        }),
+      needs.model
+        ? t('asks your own model', {
+            description: 'What a proposed recipe reaches: the model',
+          })
+        : t('inserts a fixed text', {
+            description: 'What a proposed recipe does: a template',
+          }),
+    ].filter(Boolean);
+    return t('New command “{{name}}”: {{reads}}', {
+      description: 'A proposal adding a recipe, and what it reaches',
+      name: change.recipe.name,
+      reads: reads.join(', '),
+    });
+  };
+
   return (
     <Section
       title={t('Proposals', {
@@ -71,6 +104,9 @@ export const ProposalsSection = ({ locked }: { locked: boolean }) => {
             {proposal.switches.length > 0 && (
               <Hint>{proposal.switches.map(describe).join(' · ')}</Hint>
             )}
+            {(proposal.recipes ?? []).map((change, index) => (
+              <Hint key={index}>{describeRecipe(change)}</Hint>
+            ))}
             {proposal.about !== null && (
               <Hint>
                 {t('Replaces your "How I write" text with: {{about}}', {
@@ -83,7 +119,8 @@ export const ProposalsSection = ({ locked }: { locked: boolean }) => {
               </Hint>
             )}
           </Box>
-          {proposal.switches.length > 0 && (
+          {(proposal.switches.length > 0 ||
+            (proposal.recipes ?? []).length > 0) && (
             <Button
               size="small"
               variant="secondary"

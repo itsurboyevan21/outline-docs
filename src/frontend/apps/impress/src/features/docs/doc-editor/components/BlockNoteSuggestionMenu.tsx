@@ -18,6 +18,7 @@ import { requestChart } from '@/docs/doc-kit/hooks/useChartHotkey';
 import { PAYWALL_MARKER } from '@/docs/doc-kit/utils/substack';
 import { openOutlinePullMenu } from '@/docs/doc-outline/components/OutlinePullMenu';
 import { FeatureId, useFeatures } from '@/docs/doc-workshop';
+import { useRecipes, useRunRecipe } from '@/docs/doc-workshop/hooks/useRecipes';
 
 import {
   DocsBlockSchema,
@@ -45,9 +46,11 @@ const getAISlashMenuItems = BlockNoteAI?.getAISlashMenuItems;
 export const BlockNoteSuggestionMenu = ({
   aiAllowed,
   outlineAllowed = false,
+  docId = '',
 }: {
   aiAllowed: boolean;
   outlineAllowed?: boolean;
+  docId?: string;
 }) => {
   const editor = useBlockNoteEditor<
     DocsBlockSchema,
@@ -56,6 +59,8 @@ export const BlockNoteSuggestionMenu = ({
   >();
   const { t } = useTranslation();
   const features = useFeatures();
+  const recipes = useRecipes();
+  const runRecipe = useRunRecipe(editor, docId);
   const dictionaryDate = useDictionary();
   const basicBlocksName = dictionaryDate.slash_menu.page_break.group;
   const fileBlocksName = dictionaryDate.slash_menu.file.group;
@@ -144,9 +149,25 @@ export const BlockNoteSuggestionMenu = ({
           .map(([, item]) => item)
       : [];
 
+    // The commands the writer or their agent made in the workshop
+    const recipeItems: DefaultReactSuggestionItem[] = outlineAllowed
+      ? recipes.map((recipe) => ({
+          title: recipe.name,
+          subtext: recipe.description,
+          aliases: [recipe.id],
+          group: t('My commands', {
+            description: 'Group of the recipes in the slash menu',
+          }),
+          icon: <Icon iconName="auto_awesome" $size="18px" />,
+          // Once the slash menu has closed and cleared its query
+          onItemClick: () => setTimeout(() => void runRecipe(recipe)),
+        }))
+      : [];
+
     const combinedMenu = combineByGroup(
       defaultMenu,
       outlineItems,
+      recipeItems,
       getPageBreakReactSlashMenuItems(editor),
       getMultiColumnSlashMenuItems?.(editor) || [],
       getPdfReactSlashMenuItems(editor, t, fileBlocksName),
@@ -179,6 +200,8 @@ export const BlockNoteSuggestionMenu = ({
     aiAllowed,
     outlineAllowed,
     features,
+    recipes,
+    runRecipe,
     getInterlinkingMenuItems,
   ]);
 

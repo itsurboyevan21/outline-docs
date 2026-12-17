@@ -9,7 +9,8 @@ and this project adheres to
 ### Added
 
 - ✨(frontend) add the workshop: a switch per writing tool, setup as a file,
-  history with undo, try first, safe mode and an interview proposing changes
+  history with undo, try first, safe mode, an interview proposing changes
+  and recipes: commands of the slash menu made without code
 - ✨(backend) add the workshop profile, history and proposal endpoints, and
   the MCP tools letting a writer's agent propose changes
 - ✨(frontend) let an instance turn the posthog pageviews off

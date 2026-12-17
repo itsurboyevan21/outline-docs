@@ -1,7 +1,10 @@
 import { PACKAGES } from '../packages';
 import { PackageManifest, SetupFile, WorkshopSettings } from '../types';
 
-export const SETTINGS_SCHEMA = 1;
+import { recipesOf } from './recipes';
+import { SETTINGS_SCHEMA } from './schema';
+
+export { SETTINGS_SCHEMA };
 
 const findPackage = (packageId: string, packages: PackageManifest[]) =>
   packages.find((candidate) => candidate.id === packageId);
@@ -135,8 +138,8 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /**
- * Read a setup file. Only the switches are taken from it, and only those
- * shaped as switches: a file is never trusted to carry anything else in.
+ * Read a setup file. Only switches and recipes are taken from it, and only
+ * those shaped as such: a file is never trusted to carry anything else in.
  */
 export const parseSetupFile = (
   text: string,
@@ -178,8 +181,17 @@ export const parseSetupFile = (
     }
   }
 
+  // Recipes are text for the writer's model: taken when they are recipes
+  const recipes = recipesOf({
+    recipes: Array.isArray(file.settings.recipes) ? file.settings.recipes : [],
+  });
+
   return {
-    settings: { schema: SETTINGS_SCHEMA, packages },
+    settings: {
+      schema: SETTINGS_SCHEMA,
+      packages,
+      ...(recipes.length ? { recipes } : {}),
+    },
     chart_route:
       file.chart_route === 'key' || file.chart_route === 'agent'
         ? file.chart_route

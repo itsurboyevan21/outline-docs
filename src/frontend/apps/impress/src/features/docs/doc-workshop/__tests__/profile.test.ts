@@ -133,6 +133,34 @@ describe('setup file', () => {
     ).toThrow('newer version');
   });
 
+  it('carries recipes, and only real ones', () => {
+    const setup = parseSetupFile(
+      JSON.stringify({
+        format: 'docs-setup',
+        version: 1,
+        settings: {
+          recipes: [
+            { id: 'tldr', name: 'TL;DR', prompt: 'Sum it up.', code: 'x' },
+            { id: 'Bad Id', name: 'No', prompt: 'p' },
+          ],
+        },
+      }),
+    );
+
+    expect(setup.settings.recipes).toEqual([
+      {
+        id: 'tldr',
+        name: 'TL;DR',
+        description: '',
+        kind: 'ask',
+        input: 'paragraph',
+        source: null,
+        prompt: 'Sum it up.',
+        output: 'text',
+      },
+    ]);
+  });
+
   it('only takes switches from a file', () => {
     const setup = parseSetupFile(
       JSON.stringify({

@@ -81,11 +81,13 @@ describe('interview answer', () => {
             summary: 'Turn charts off',
             reason: 'You never chart.',
             switches: [{ package: P, feature: 'charts', on: false }],
+            recipes: [],
           },
           {
             summary: 'Turn the whole package off',
             reason: '',
             switches: [{ package: P, feature: null, on: false }],
+            recipes: [],
           },
         ],
       },
@@ -115,6 +117,46 @@ describe('interview answer', () => {
     );
 
     expect(result).toEqual({ about: 'x', proposals: [] });
+  });
+
+  it('reads proposed recipes, and only real ones', () => {
+    const { result } = parseInterviewAnswer(
+      JSON.stringify({
+        about: 'x',
+        proposals: [
+          {
+            summary: 'Add a TL;DR command',
+            recipes: [
+              { id: 'tldr', name: 'TL;DR', prompt: 'Sum it up.', code: 'x' },
+              { id: 'Bad Id', name: 'No', prompt: 'p' },
+            ],
+          },
+        ],
+      }),
+    );
+
+    expect(result?.proposals).toEqual([
+      {
+        summary: 'Add a TL;DR command',
+        reason: '',
+        switches: [],
+        recipes: [
+          {
+            action: 'add',
+            recipe: {
+              id: 'tldr',
+              name: 'TL;DR',
+              description: '',
+              kind: 'ask',
+              input: 'paragraph',
+              source: null,
+              prompt: 'Sum it up.',
+              output: 'text',
+            },
+          },
+        ],
+      },
+    ]);
   });
 
   it('accepts a conclusion with nothing to propose', () => {
