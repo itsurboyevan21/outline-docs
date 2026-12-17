@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "What the pages bundled in the app (the server chooser) may call",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "allow-get-config",
+    "allow-set-server-url",
+    "allow-set-fullscreen",
+    "allow-open-external"
+  ]
+}

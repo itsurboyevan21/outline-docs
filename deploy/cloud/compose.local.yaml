@@ -1,0 +1,29 @@
+# Try the stack on a laptop, or in CI, without a real domain:
+#
+#   DOCS_HOST=docs.test CADDY_TLS=internal ./setup.sh --local
+#
+# Caddy signs the certificate itself (`tls internal`). The services that call
+# each other on https://${DOCS_HOST} have to trust that authority, which is
+# what this file adds. Never use it on the real server.
+x-local-ca: &local-ca
+  SSL_CERT_FILE: /local-ca.crt
+  REQUESTS_CA_BUNDLE: /local-ca.crt
+  NODE_EXTRA_CA_CERTS: /local-ca.crt
+
+services:
+  backend:
+    environment: *local-ca
+    volumes:
+      - ./generated/local-ca.crt:/local-ca.crt:ro
+  celery:
+    environment: *local-ca
+    volumes:
+      - ./generated/local-ca.crt:/local-ca.crt:ro
+  yhub:
+    environment: *local-ca
+    volumes:
+      - ./generated/local-ca.crt:/local-ca.crt:ro
+  y-provider:
+    environment: *local-ca
+    volumes:
+      - ./generated/local-ca.crt:/local-ca.crt:ro

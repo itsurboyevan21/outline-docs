@@ -1,0 +1,293 @@
+# The whole app on one server: `./setup.sh` once, `./update.sh` afterwards.
+# Read README.md first. Every value comes from the `.env` file setup.sh writes.
+name: outline-docs
+
+x-backend: &backend
+  build:
+    context: ../..
+    target: backend-production
+    args:
+      DOCKER_USER: "1000:1000"
+  image: outline-docs/backend:local
+  user: "1000:1000"
+  restart: unless-stopped
+  environment: &backend-env
+    DJANGO_CONFIGURATION: Production
+    DJANGO_SETTINGS_MODULE: impress.settings
+    DJANGO_ALLOWED_HOSTS: ${DOCS_HOST}
+    DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
+    DJANGO_CSRF_TRUSTED_ORIGINS: https://${DOCS_HOST}
+    PYTHONPATH: /app
+    LOGGING_LEVEL_HANDLERS_CONSOLE: INFO
+    LOGGING_LEVEL_LOGGERS_ROOT: INFO
+    LOGGING_LEVEL_LOGGERS_APP: INFO
+    # Database
+    DB_HOST: postgresql
+    DB_NAME: docs
+    DB_USER: docs
+    DB_PASSWORD: ${DB_PASSWORD}
+    DB_PORT: "5432"
+    # Signs the calls made to the collaboration server and to the converter
+    JWT_PRIVATE_KEY_FILE: /keys/private.pem
+    YHUB_API_BASE_URL: http://yhub:3002
+    Y_PROVIDER_API_BASE_URL: http://y-provider:4444/api/
+    Y_PROVIDER_API_KEY: ${Y_PROVIDER_API_KEY}
+    COLLABORATION_SERVER_ORIGIN: https://${DOCS_HOST}
+    COLLABORATION_BACKEND_BASE_URL: https://${DOCS_HOST}
+    # Attachments, kept in the MinIO of this server
+    AWS_S3_ENDPOINT_URL: http://minio:9000
+    AWS_S3_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
+    AWS_S3_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+    AWS_STORAGE_BUCKET_NAME: docs-media-storage
+    MEDIA_BASE_URL: https://${DOCS_HOST}
+    # Sign-in, by the Keycloak of this server (served under /auth)
+    OIDC_OP_JWKS_ENDPOINT: https://${DOCS_HOST}/auth/realms/docs/protocol/openid-connect/certs
+    OIDC_OP_AUTHORIZATION_ENDPOINT: https://${DOCS_HOST}/auth/realms/docs/protocol/openid-connect/auth
+    OIDC_OP_TOKEN_ENDPOINT: https://${DOCS_HOST}/auth/realms/docs/protocol/openid-connect/token
+    OIDC_OP_USER_ENDPOINT: https://${DOCS_HOST}/auth/realms/docs/protocol/openid-connect/userinfo
+    OIDC_OP_LOGOUT_ENDPOINT: https://${DOCS_HOST}/auth/realms/docs/protocol/openid-connect/logout
+    OIDC_RP_CLIENT_ID: docs
+    OIDC_RP_CLIENT_SECRET: ${OIDC_RP_CLIENT_SECRET}
+    OIDC_RP_SIGN_ALGO: RS256
+    OIDC_RP_SCOPES: openid email profile
+    OIDC_USERINFO_FULLNAME_FIELDS: given_name,family_name
+    OIDC_USERINFO_SHORTNAME_FIELD: given_name
+    OIDC_REDIRECT_ALLOWED_HOSTS: https://${DOCS_HOST}
+    LOGIN_REDIRECT_URL: https://${DOCS_HOST}
+    LOGIN_REDIRECT_URL_FAILURE: https://${DOCS_HOST}
+    LOGOUT_REDIRECT_URL: https://${DOCS_HOST}
+    # Mail (invitations). Optional: fill the DJANGO_EMAIL_* lines of .env
+    DJANGO_EMAIL_HOST: ${DJANGO_EMAIL_HOST:-}
+    DJANGO_EMAIL_HOST_USER: ${DJANGO_EMAIL_HOST_USER:-}
+    DJANGO_EMAIL_HOST_PASSWORD: ${DJANGO_EMAIL_HOST_PASSWORD:-}
+    DJANGO_EMAIL_PORT: ${DJANGO_EMAIL_PORT:-587}
+    DJANGO_EMAIL_USE_TLS: ${DJANGO_EMAIL_USE_TLS:-true}
+    DJANGO_EMAIL_FROM: ${DJANGO_EMAIL_FROM:-}
+    DJANGO_EMAIL_BRAND_NAME: ${BRAND_NAME:-Outline Docs}
+    DJANGO_EMAIL_URL_APP: https://${DOCS_HOST}
+  volumes:
+    - ./keys/private.pem:/keys/private.pem:ro
+
+services:
+  # The only service on the public network: it gets the certificate from Let's
+  # Encrypt and renews it. It answers to the public name inside the compose
+  # network too, so that the services calling each other on
+  # https://${DOCS_HOST} never leave the server.
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOCS_HOST: ${DOCS_HOST}
+      CADDY_TLS: ${CADDY_TLS}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      default:
+        aliases:
+          - ${DOCS_HOST}
+
+  postgresql:
+    image: postgres:16
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -d docs -U docs"]
+      interval: 2s
+      timeout: 2s
+      retries: 150
+    environment:
+      POSTGRES_DB: docs
+      POSTGRES_USER: docs
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:8
+    restart: unless-stopped
+
+  # Not a cache: it holds the edits no worker has written to postgres yet
+  yhub-valkey:
+    image: valkey/valkey:8-alpine
+    restart: unless-stopped
+    command: ["valkey-server", "--maxmemory-policy", "volatile-lru",
+              "--appendonly", "yes", "--appendfsync", "everysec"]
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 60
+    volumes:
+      - yhub-valkey-data:/data
+
+  minio:
+    image: pgsty/silo:RELEASE.2026-12-16T00-00-00Z
+    restart: unless-stopped
+    command: ["silo", "server", "/data"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:9000/minio/health/live"]
+      interval: 2s
+      timeout: 10s
+      retries: 150
+    volumes:
+      - minio-data:/data
+
+  createbuckets:
+    image: pgsty/mc
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    entrypoint: >
+      sh -c "
+      /usr/bin/mc alias set docs http://minio:9000 $$MINIO_ROOT_USER $$MINIO_ROOT_PASSWORD &&
+      /usr/bin/mc mb --ignore-existing docs/docs-media-storage &&
+      /usr/bin/mc version enable docs/docs-media-storage &&
+      exit 0;"
+
+  # Sign-in. Its database is `keycloak`, on the same postgres.
+  keycloak:
+    image: keycloak/keycloak:26.4
+    restart: unless-stopped
+    command: ["start", "--import-realm"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL_HOST: postgresql
+      KC_DB_URL_DATABASE: keycloak
+      KC_DB_USERNAME: docs
+      KC_DB_PASSWORD: ${DB_PASSWORD}
+      KC_HOSTNAME: https://${DOCS_HOST}/auth
+      KC_HTTP_RELATIVE_PATH: /auth
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      JAVA_OPTS_KC_HEAP: -Xms256m -Xmx640m
+    volumes:
+      - ./realm.json:/opt/keycloak/data/import/realm.json:ro
+    depends_on:
+      postgresql:
+        condition: service_healthy
+
+  backend:
+    <<: *backend
+    healthcheck:
+      test: ["CMD", "python", "manage.py", "check"]
+      interval: 15s
+      timeout: 30s
+      retries: 20
+      start_period: 10s
+    depends_on:
+      postgresql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      createbuckets:
+        condition: service_completed_successfully
+
+  celery:
+    <<: *backend
+    command: ["celery", "-A", "impress.celery_app", "worker", "-l", "INFO", "--concurrency", "2"]
+    depends_on:
+      postgresql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  # The collaboration server: the websocket, and the content of the documents
+  yhub:
+    build:
+      context: ../..
+      dockerfile: src/yhub-server/Dockerfile
+      target: yhub
+    image: outline-docs/yhub:local
+    user: "1000:1000"
+    restart: unless-stopped
+    environment:
+      PORT: "3002"
+      REDIS: redis://yhub-valkey:6379
+      REDIS_PREFIX: yhub
+      POSTGRES: postgres://docs:${DB_PASSWORD}@postgresql:5432/yhub
+      COLLABORATION_BACKEND_BASE_URL: https://${DOCS_HOST}
+      COLLABORATION_SERVER_ORIGIN: https://${DOCS_HOST}
+      Y_PROVIDER_API_KEY: ${Y_PROVIDER_API_KEY}
+      YHUB_JWT_PRIVATE_KEY_FILE: /keys/yhub-private.pem
+    volumes:
+      - ./keys/yhub-private.pem:/keys/yhub-private.pem:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3002/collaboration/ready/v1').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    depends_on:
+      postgresql:
+        condition: service_healthy
+      yhub-valkey:
+        condition: service_healthy
+
+  # Format conversion (markdown, html, pdf, docx)
+  y-provider:
+    build:
+      context: ../..
+      dockerfile: src/frontend/servers/y-provider/Dockerfile
+      target: y-provider
+      args:
+        DOCKER_USER: "1000:1000"
+    image: outline-docs/y-provider:local
+    user: "1000:1000"
+    restart: unless-stopped
+    environment:
+      Y_PROVIDER_API_BASE_URL: http://y-provider:4444/api/
+      Y_PROVIDER_API_KEY: ${Y_PROVIDER_API_KEY}
+      COLLABORATION_SERVER_ORIGIN: https://${DOCS_HOST}
+      COLLABORATION_BACKEND_BASE_URL: https://${DOCS_HOST}
+      COLLABORATION_LOGGING: "true"
+
+  # The editor, and the nginx routing /api, /collaboration and /media
+  frontend:
+    build:
+      context: ../..
+      dockerfile: src/frontend/Dockerfile
+      target: frontend-production
+      args:
+        DOCKER_USER: "101"
+        PUBLISH_AS_MIT: "false"
+    image: outline-docs/frontend:local
+    user: "101"
+    restart: unless-stopped
+    entrypoint:
+      - /docker-entrypoint.sh
+    command: ["nginx", "-g", "daemon off;"]
+    environment:
+      DOCS_HOST: ${DOCS_HOST}
+      BACKEND_HOST: backend
+      FRONTEND_HOST: frontend
+      YHUB_HOST: yhub
+      S3_HOST: minio:9000
+      BUCKET_NAME: docs-media-storage
+    volumes:
+      - ./generated/docs.conf.template:/etc/nginx/templates/docs.conf.template:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+      yhub:
+        condition: service_healthy
+
+volumes:
+  caddy-data:
+  caddy-config:
+  postgres-data:
+  yhub-valkey-data:
+  minio-data:

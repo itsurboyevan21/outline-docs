@@ -11,6 +11,11 @@ of its own, beside the ones the backend uses. See [the collaboration
 documentation](../collaboration.md) for how the services find and authenticate
 each other.
 
+## One server in the cloud
+The way this fork is hosted: everything on a single small server, HTTPS,
+sign-in and storage included, installed with one command.
+Please follow the instructions [here](/deploy/cloud/README.md).
+
 ## Kubernetes
 We (Docs maintainers) are only using the Kubernetes deployment method in production. We can only provide advanced support for this method.
 Please follow the instructions laid out [here](/documentation/installation/kubernetes.md).

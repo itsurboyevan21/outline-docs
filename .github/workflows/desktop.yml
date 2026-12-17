@@ -1,0 +1,133 @@
+name: Mac app
+run-name: Mac app
+
+# Builds the Mac app (src/desktop). Every run keeps the .dmg as an artifact;
+# a `desktop-v*` tag also publishes it as a GitHub release.
+#
+# Optional repository settings, see src/desktop/README.md:
+# - variable OUTLINE_DOCS_URL: the server the app opens, so it needs no setup
+# - secrets APPLE_*: sign and notarize, so macOS opens it without a warning
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "main"
+    tags:
+      - "desktop-v*"
+    paths:
+      - "src/desktop/**"
+      - ".github/workflows/desktop.yml"
+  pull_request:
+    paths:
+      - "src/desktop/**"
+      - ".github/workflows/desktop.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write # to publish the release of a tag
+    defaults:
+      run:
+        working-directory: src/desktop
+    env:
+      OUTLINE_DOCS_URL: ${{ vars.OUTLINE_DOCS_URL }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: "22"
+
+      - name: Add the Rust targets of a universal app
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
+      - name: Cache the Rust build
+        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src/desktop/src-tauri/target
+          key: desktop-${{ runner.os }}-${{ hashFiles('src/desktop/src-tauri/Cargo.lock') }}
+          restore-keys: desktop-${{ runner.os }}-
+
+      - name: Install the build tools
+        run: npm ci
+
+      - name: Unit tests
+        working-directory: src/desktop/src-tauri
+        run: cargo test
+
+      # An empty variable is not an absent one for the bundler: only export
+      # what is set. Without a certificate the app is signed ad hoc, which is
+      # the least an Apple Silicon Mac accepts to run.
+      - name: Configure signing
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -n "$APPLE_CERTIFICATE" ]; then
+            for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY \
+                        APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+              value="${!name}"
+              if [ -n "$value" ]; then
+                {
+                  echo "$name<<__EOF__"
+                  echo "$value"
+                  echo "__EOF__"
+                } >> "$GITHUB_ENV"
+              fi
+            done
+            echo "Signing with the Developer ID certificate"
+          else
+            echo "APPLE_SIGNING_IDENTITY=-" >> "$GITHUB_ENV"
+            echo "No certificate: ad hoc signature, macOS will ask to confirm the first launch"
+          fi
+
+      - name: Build
+        run: npx tauri build --target universal-apple-darwin
+
+      - name: Launch the app
+        run: |
+          app="$(ls -d src-tauri/target/universal-apple-darwin/release/bundle/macos/*.app)"
+          "$app"/Contents/MacOS/* &
+          pid=$!
+          sleep 10
+          screencapture -x launch.png || true
+          kill -0 "$pid" || { echo "The app quit on launch"; exit 1; }
+          kill "$pid"
+
+      - name: Keep the disk image
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: outline-docs-mac
+          path: |
+            src/desktop/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+            src/desktop/launch.png
+          if-no-files-found: error
+
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/desktop-v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg \
+            --title "Mac app ${GITHUB_REF_NAME#desktop-v}" \
+            --generate-notes
