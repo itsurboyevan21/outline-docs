@@ -2874,3 +2874,58 @@ class WorkshopProfile(BaseModel):
 
     def __str__(self):
         return f"Workshop profile of {self.user!s}"
+
+
+class WorkshopChange(BaseModel):
+    """
+    One change a writer, their agent or a package made to their workshop
+    profile, with the settings before and after it.
+
+    The history is what makes the editor safe to bend: any entry can be
+    undone, and the whole setup can be put back as it was after any of them.
+    """
+
+    class Source(models.TextChoices):
+        """Who made the change."""
+
+        WRITER = "writer", _("Writer")
+        AGENT = "agent", _("Agent")
+        PACKAGE = "package", _("Package")
+
+    class Kind(models.TextChoices):
+        """What the entry is: a change, or one taken back."""
+
+        CHANGE = "change", _("Change")
+        UNDO = "undo", _("Undo")
+        RESTORE = "restore", _("Restore")
+
+    # The entries kept per writer: the oldest go first
+    MAX_PER_USER = 200
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="workshop_changes"
+    )
+    number = models.PositiveIntegerField()
+    summary = models.CharField(max_length=300)
+    source = models.CharField(
+        max_length=10, choices=Source.choices, default=Source.WRITER
+    )
+    # An undo or a restore names the entry it acted on
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.CHANGE)
+    target_number = models.PositiveIntegerField(null=True, blank=True)
+    before = models.JSONField(default=dict, blank=True)
+    after = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        db_table = "impress_workshop_change"
+        ordering = ("-number",)
+        verbose_name = _("Workshop change")
+        verbose_name_plural = _("Workshop changes")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "number"], name="unique_workshop_change_number"
+            ),
+        ]
+
+    def __str__(self):
+        return f"Workshop change {self.number} of {self.user!s}"

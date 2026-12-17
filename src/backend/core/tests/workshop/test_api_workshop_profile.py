@@ -105,3 +105,22 @@ def test_api_workshop_profile_unknown_keys():
 
     assert response.status_code == 200
     assert client.get(URL).json()["settings"] == settings
+
+
+def test_api_workshop_profile_history():
+    """Each change of the settings leaves an entry, with its sentence."""
+    client, user = login()
+
+    client.put(
+        URL, {"settings": SETTINGS, "summary": "Turned Charts off"}, format="json"
+    )
+    client.put(URL, {"settings": SETTINGS, "summary": "Nothing new"}, format="json")
+    client.put(URL, {"settings": {"schema": 1}}, format="json")
+
+    changes = list(models.WorkshopChange.objects.filter(user=user))
+    assert [(c.number, c.summary, c.source, c.kind) for c in changes] == [
+        (2, "Changed the settings", "writer", "change"),
+        (1, "Turned Charts off", "writer", "change"),
+    ]
+    assert changes[1].before == {}
+    assert changes[1].after == SETTINGS
