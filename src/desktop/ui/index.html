@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Outline Docs</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Outline Docs</h1>
+      <p id="lead">Where is your writing space?</p>
+      <form id="form" novalidate>
+        <label for="url">Address</label>
+        <input
+          id="url"
+          name="url"
+          type="text"
+          inputmode="url"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          placeholder="write.yourdomain.com"
+          required
+        />
+        <p id="error" role="alert" hidden></p>
+        <div class="actions">
+          <button id="back" type="button" class="quiet" hidden>Cancel</button>
+          <button id="go" type="submit">Connect</button>
+        </div>
+      </form>
+      <p class="hint">
+        It is the address you open in a browser to write. You can change it
+        later from the menu: Outline Docs, then Change Server.
+      </p>
+    </main>
+    <script src="main.js"></script>
+  </body>
+</html>

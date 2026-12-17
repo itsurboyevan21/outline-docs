@@ -1,0 +1,16 @@
+{
+  "name": "outline-docs-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The Mac app: a native window around the hosted editor",
+  "license": "MIT",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "icons": "tauri icon icon.png"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1"
+  }
+}
