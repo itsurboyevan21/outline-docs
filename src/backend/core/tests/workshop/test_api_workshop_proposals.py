@@ -223,7 +223,7 @@ def test_api_workshop_proposals_create_from_the_editor():
     "arguments,message",
     [
         ({"switches": [CHARTS_OFF]}, "'summary' is required"),
-        ({"summary": "Nothing"}, "needs switches"),
+        ({"summary": "Nothing"}, "needs switches, recipes"),
         ({"summary": "s", "switches": "all"}, "must be a list"),
         ({"summary": "s", "switches": [{"package": P, "on": "no"}]}, "true or false"),
         (
@@ -298,3 +298,119 @@ def test_services_workshop_with_switches():
         ],
     )
     assert on == {"schema": 1, "packages": {}}
+
+
+RECIPE = {
+    "id": "counter",
+    "name": "Counter-argument",
+    "description": "The strongest objection to this paragraph",
+    "kind": "ask",
+    "input": "paragraph",
+    "source": None,
+    "prompt": "Give the strongest counter-argument to this paragraph.",
+    "output": "text",
+}
+
+
+def test_mcp_propose_a_recipe():
+    """An agent proposes a new command. Kept, it is in the settings."""
+    client, user = login()
+    tool = agent_of(user)
+
+    _answer, is_error = tool(
+        "propose_workshop_change",
+        {
+            "summary": "Add a counter-argument command",
+            "recipes": [{"action": "add", "recipe": {**RECIPE, "code": "alert(1)"}}],
+        },
+    )
+
+    assert not is_error
+    [proposal] = client.get(PROPOSALS).json()
+    # Only what a recipe is made of is kept
+    assert proposal["recipes"] == [{"action": "add", "recipe": RECIPE}]
+    assert proposal["settings"] == {"schema": 1, "packages": {}, "recipes": [RECIPE]}
+
+    client.post(f"{PROPOSALS}{proposal['id']}/keep/")
+
+    setup, _is_error = tool("get_workshop")
+    assert setup["recipes"] == [RECIPE]
+    assert "slash menu" in setup["recipe_format"]
+
+
+def test_api_workshop_proposals_recipe_replace_and_remove():
+    """A recipe is replaced by id, and removed by id."""
+    client, user = login()
+    workshop.propose(user, "Add", [], recipes=[{"action": "add", "recipe": RECIPE}])
+    client.post(f"{PROPOSALS}{client.get(PROPOSALS).json()[0]['id']}/keep/")
+
+    renamed = {**RECIPE, "name": "Objection"}
+    workshop.propose(user, "Rename", [], recipes=[{"action": "add", "recipe": renamed}])
+    response = client.post(f"{PROPOSALS}{client.get(PROPOSALS).json()[0]['id']}/keep/")
+    assert response.json()["settings"]["recipes"] == [renamed]
+
+    workshop.propose(
+        user, "Remove", [], recipes=[{"action": "remove", "id": "counter"}]
+    )
+    response = client.post(f"{PROPOSALS}{client.get(PROPOSALS).json()[0]['id']}/keep/")
+    assert "recipes" not in response.json()["settings"]
+
+    # Each step can be undone like any change
+    assert models.WorkshopChange.objects.filter(user=user).count() == 3
+
+
+@pytest.mark.parametrize(
+    "change,message",
+    [
+        ("add", "A recipe change is"),
+        ({"action": "run"}, "A recipe change is"),
+        ({"action": "add", "recipe": "x"}, "must be an object"),
+        ({"action": "add", "recipe": {**RECIPE, "id": "Has Space"}}, "lowercase slug"),
+        ({"action": "add", "recipe": {**RECIPE, "name": ""}}, "needs a name"),
+        (
+            {"action": "add", "recipe": {**RECIPE, "prompt": "x" * 8001}},
+            "needs a prompt",
+        ),
+        ({"action": "add", "recipe": {**RECIPE, "kind": "code"}}, "kind of a recipe"),
+        (
+            {"action": "add", "recipe": {**RECIPE, "output": "html"}},
+            "output of a recipe",
+        ),
+        (
+            {"action": "add", "recipe": {**RECIPE, "source": {"kind": "web"}}},
+            "source of a recipe",
+        ),
+    ],
+)
+def test_mcp_propose_invalid_recipe(change, message):
+    """An agent is told what is wrong with a recipe."""
+    _client, user = login()
+
+    answer, is_error = agent_of(user)(
+        "propose_workshop_change", {"summary": "s", "recipes": [change]}
+    )
+
+    assert is_error
+    assert message in answer
+
+
+def test_api_workshop_profile_checks_recipes():
+    """Recipes saved from the workshop are checked like proposed ones."""
+    client, _user = login()
+
+    response = client.put(
+        PROFILE,
+        {
+            "settings": {"recipes": [{**RECIPE, "extra": 1}]},
+            "summary": "Added a recipe",
+        },
+        format="json",
+    )
+    assert response.status_code == 200
+    assert response.json()["settings"]["recipes"] == [RECIPE]
+
+    for recipes in ([RECIPE, RECIPE], [{**RECIPE, "kind": "code"}], "all"):
+        response = client.put(
+            PROFILE, {"settings": {"recipes": recipes}}, format="json"
+        )
+        assert response.status_code == 400

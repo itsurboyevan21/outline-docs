@@ -306,7 +306,8 @@ INTERVIEW_GUIDE = (
     "from it, one proposal per idea, each with the reason in one or two "
     "plain sentences. You can only propose: the writer tries and keeps each "
     "change in the Workshop of the editor. Only switch off what they told "
-    "you they do not use."
+    "you they do not use. When they repeat a task by hand that a tool does "
+    "not cover, propose a recipe for it (see recipe_format)."
 )
 
 
@@ -335,6 +336,8 @@ def get_workshop(user, _args):
             }
             for package in workshop_packages.PACKAGES.values()
         ],
+        "recipes": settings.get("recipes") or [],
+        "recipe_format": workshop.RECIPE_FORMAT,
         "waiting_proposals": [
             {"id": str(proposal.pk), "summary": proposal.summary}
             for proposal in models.WorkshopProposal.objects.filter(
@@ -366,6 +369,7 @@ def propose_workshop_change(user, args):
             args.get("switches") or [],
             reason=_str(args, "reason", max_length=2000),
             about=about,
+            recipes=args.get("recipes") or [],
         )
     except workshop.InvalidProposal as error:
         raise ToolError(str(error)) from error
@@ -463,12 +467,25 @@ TOOLS = {
         _tool(
             propose_workshop_change,
             "Propose a change to the writer's setup: features to turn on or "
-            "off, and/or a new 'how I write' text (about). Nothing changes "
-            "until the writer keeps the proposal in the editor.",
+            "off, recipes to add or remove (new commands of the slash menu, "
+            "see recipe_format in get_workshop), and/or a new 'how I write' "
+            "text (about). Nothing changes until the writer keeps the "
+            "proposal in the editor.",
             {
                 "summary": STRING,
                 "reason": STRING,
                 "about": STRING,
+                "recipes": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "action": {"type": "string", "enum": ["add", "remove"]},
+                            "recipe": {"type": "object"},
+                            "id": STRING,
+                        },
+                    },
+                },
                 "switches": {
                     "type": "array",
                     "items": {

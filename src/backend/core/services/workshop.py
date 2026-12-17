@@ -6,6 +6,8 @@ agent or a package set. The backend does not know what they mean: undo works
 on the tree itself.
 """
 
+import re
+
 from django.db import transaction
 
 from core import models, workshop_packages
@@ -194,6 +196,118 @@ def clean_switches(switches):
     return cleaned
 
 
+RECIPE_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
+RECIPE_CHOICES = {
+    "kind": ("ask", "template"),
+    "input": ("none", "paragraph"),
+    "output": ("text", "list", "table"),
+}
+MAX_RECIPES = 50
+
+RECIPE_FORMAT = (
+    "A recipe is a new command of the slash menu, made without code: "
+    '{"id": "lowercase-slug", "name": "shown in the menu", "description": '
+    '"one line", "kind": "ask" (your instruction goes to the model of the writer'
+    ') or "template" (the text is inserted as is), "input": "paragraph" '
+    '(the paragraph at the cursor is given to the model) or "none", "source": '
+    '{"kind": "shelf"} to also give the datasets and research of the post, or '
+    'null, "prompt": "the instruction, or the Markdown of the template", '
+    '"output": "text", "list" or "table"}.'
+)
+
+
+def clean_recipe(recipe):
+    """Check a recipe, and keep only what a recipe is made of."""
+    if not isinstance(recipe, dict):
+        raise InvalidProposal(f"A recipe must be an object. {RECIPE_FORMAT}")
+    recipe_id, name, prompt = (recipe.get(key) for key in ("id", "name", "prompt"))
+    if not isinstance(recipe_id, str) or not RECIPE_ID.match(recipe_id):
+        raise InvalidProposal(
+            "The id of a recipe is a lowercase slug of at most 40 characters."
+        )
+    if not isinstance(name, str) or not name.strip() or len(name) > 60:
+        raise InvalidProposal("A recipe needs a name of at most 60 characters.")
+    if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > 8000:
+        raise InvalidProposal("A recipe needs a prompt of at most 8000 characters.")
+    description = recipe.get("description") or ""
+    if not isinstance(description, str) or len(description) > 200:
+        raise InvalidProposal("The description of a recipe is at most 200 characters.")
+    cleaned = {
+        "id": recipe_id,
+        "name": name.strip(),
+        "description": description.strip(),
+        "prompt": prompt,
+    }
+    defaults = {"kind": "ask", "input": "paragraph", "output": "text"}
+    for key, choices in RECIPE_CHOICES.items():
+        value = recipe.get(key, defaults[key])
+        if value not in choices:
+            raise InvalidProposal(
+                f"The {key} of a recipe is one of: {', '.join(choices)}."
+            )
+        cleaned[key] = value
+    source = recipe.get("source")
+    if source not in (None, {"kind": "shelf"}):
+        raise InvalidProposal('The source of a recipe is {"kind": "shelf"} or nothing.')
+    cleaned["source"] = source
+    return cleaned
+
+
+def clean_recipes(recipes):
+    """Check the recipes of a settings file."""
+    if not isinstance(recipes, list) or len(recipes) > MAX_RECIPES:
+        raise InvalidProposal(f"There can be at most {MAX_RECIPES} recipes.")
+    cleaned = [clean_recipe(recipe) for recipe in recipes]
+    if len({recipe["id"] for recipe in cleaned}) != len(cleaned):
+        raise InvalidProposal("Two recipes cannot have the same id.")
+    return cleaned
+
+
+def clean_recipe_changes(changes):
+    """Check what a proposal does to the recipes."""
+    if not isinstance(changes, list) or len(changes) > 20:
+        raise InvalidProposal("'recipes' must be a list of at most 20 changes.")
+    cleaned = []
+    for change in changes:
+        action = change.get("action", "add") if isinstance(change, dict) else None
+        if action == "add":
+            cleaned.append(
+                {"action": "add", "recipe": clean_recipe(change.get("recipe"))}
+            )
+        elif action == "remove" and isinstance(change.get("id"), str):
+            cleaned.append({"action": "remove", "id": change["id"]})
+        else:
+            raise InvalidProposal(
+                'A recipe change is {"action": "add", "recipe": {...}} or '
+                '{"action": "remove", "id": "..."}.'
+            )
+    return cleaned
+
+
+def with_recipe_changes(settings, changes):
+    """The settings with recipes added (or replaced, by id) and removed."""
+    result = _copy(settings) if isinstance(settings, dict) else {}
+    result.setdefault("schema", 1)
+    recipes = [r for r in result.get("recipes") or [] if isinstance(r, dict)]
+    for change in changes:
+        target = change["recipe"]["id"] if change["action"] == "add" else change["id"]
+        recipes = [recipe for recipe in recipes if recipe.get("id") != target]
+        if change["action"] == "add":
+            recipes.append(_copy(change["recipe"]))
+    if recipes:
+        result["recipes"] = recipes[:MAX_RECIPES]
+    else:
+        result.pop("recipes", None)
+    return result
+
+
+def with_proposal(settings, proposal):
+    """The settings with everything a proposal changes."""
+    return with_recipe_changes(
+        with_switches(settings, proposal.switches), proposal.recipes
+    )
+
+
 def with_switches(settings, switches):
     """
     The settings with these switches set. Like the editor, only what differs
@@ -230,13 +344,16 @@ def current_settings(user):
     return profile.settings if profile else {}
 
 
-def propose(user, summary, switches, reason="", about=None):
+def propose(  # noqa: PLR0913
+    user, summary, switches, *, reason="", about=None, recipes=()
+):  # pylint: disable=too-many-arguments
     """Note a change an agent suggests. It waits for the writer."""
     switches = clean_switches(switches)
+    recipes = clean_recipe_changes(list(recipes))
     if not summary.strip():
         raise InvalidProposal("'summary' is required: one sentence on the change.")
-    if not switches and about is None:
-        raise InvalidProposal("A proposal needs switches, or an 'about' text.")
+    if not switches and not recipes and about is None:
+        raise InvalidProposal("A proposal needs switches, recipes or an 'about' text.")
     pending = models.WorkshopProposal.objects.filter(
         user=user, status=models.WorkshopProposal.Status.PENDING
     )
@@ -249,6 +366,7 @@ def propose(user, summary, switches, reason="", about=None):
         summary=summary.strip()[:300],
         reason=reason,
         switches=switches,
+        recipes=recipes,
         about=about,
     )
 
@@ -258,7 +376,7 @@ def keep(proposal):
     """The writer keeps a proposal: it becomes a change of their history."""
     profile, _change = apply(
         proposal.user,
-        with_switches(current_settings(proposal.user), proposal.switches),
+        with_proposal(current_settings(proposal.user), proposal),
         proposal.summary,
         source=models.WorkshopChange.Source.AGENT,
     )

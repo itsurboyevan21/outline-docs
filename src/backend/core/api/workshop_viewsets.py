@@ -128,6 +128,7 @@ class WorkshopProposalViewSet(
                 data.get("switches", []),
                 reason=data.get("reason", ""),
                 about=data.get("about"),
+                recipes=data.get("recipes", []),
             )
         except workshop.InvalidProposal as error:
             raise drf.exceptions.ValidationError({"detail": str(error)}) from error

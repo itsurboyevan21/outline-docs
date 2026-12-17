@@ -53,6 +53,14 @@ class WorkshopProfileSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError(
                     _("The switches of the features must be true or false.")
                 )
+        if "recipes" in settings:
+            try:
+                settings = {
+                    **settings,
+                    "recipes": workshop.clean_recipes(settings["recipes"]),
+                }
+            except workshop.InvalidProposal as error:
+                raise serializers.ValidationError(str(error)) from error
         return settings
 
 
@@ -80,7 +88,8 @@ class WorkshopProposalSerializer(serializers.ModelSerializer):
     """
 
     settings = serializers.SerializerMethodField()
-    switches = serializers.JSONField()
+    switches = serializers.JSONField(required=False)
+    recipes = serializers.JSONField(required=False)
 
     class Meta:
         model = models.WorkshopProposal
@@ -89,6 +98,7 @@ class WorkshopProposalSerializer(serializers.ModelSerializer):
             "summary",
             "reason",
             "switches",
+            "recipes",
             "about",
             "status",
             "settings",
@@ -102,6 +112,6 @@ class WorkshopProposalSerializer(serializers.ModelSerializer):
 
     def get_settings(self, proposal):
         """The settings of the writer with the switches of the proposal."""
-        return workshop.with_switches(
-            workshop.current_settings(proposal.user), proposal.switches
+        return workshop.with_proposal(
+            workshop.current_settings(proposal.user), proposal
         )

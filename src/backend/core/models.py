@@ -2959,6 +2959,8 @@ class WorkshopProposal(BaseModel):
     reason = models.TextField(blank=True, default="")
     # [{"package": id, "feature": id or None for the whole package, "on": bool}]
     switches = models.JSONField(default=list, blank=True)
+    # [{"action": "add", "recipe": {...}} or {"action": "remove", "id": id}]
+    recipes = models.JSONField(default=list, blank=True)
     # A new "how I write" text, when the proposal carries one
     about = models.TextField(null=True, blank=True)
     status = models.CharField(
