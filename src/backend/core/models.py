@@ -2850,3 +2850,27 @@ class DocumentMigration(models.Model):
 
     def __str__(self):
         return f"{self.document_id!s}: {self.status:s}"
+
+
+class WorkshopProfile(BaseModel):
+    """
+    How a writer has set the editor up: which packages are on, and which of
+    their features are switched off.
+
+    One per user. The frontend knows what each switch does; the backend only
+    keeps the file, so that it follows the writer from one device to another
+    and can be read by their own agent.
+    """
+
+    user = models.OneToOneField(
+        User, on_delete=models.CASCADE, related_name="workshop_profile"
+    )
+    settings = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        db_table = "impress_workshop_profile"
+        verbose_name = _("Workshop profile")
+        verbose_name_plural = _("Workshop profiles")
+
+    def __str__(self):
+        return f"Workshop profile of {self.user!s}"

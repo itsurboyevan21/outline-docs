@@ -7,7 +7,7 @@ from lasuite.oidc_login.urls import urlpatterns as oidc_urls
 from lasuite.oidc_resource_server.urls import urlpatterns as oidc_resource_server_urls
 from rest_framework.routers import DefaultRouter
 
-from core.api import kit_viewsets, mcp, viewsets
+from core.api import kit_viewsets, mcp, viewsets, workshop_viewsets
 from core.external_api import viewsets as external_api_viewsets
 
 # - Main endpoints
@@ -88,6 +88,12 @@ urlpatterns = [
         ),
     ),
     path(f"api/{settings.API_VERSION}/config/", viewsets.ConfigView.as_view()),
+    # How a writer has set the editor up
+    path(
+        f"api/{settings.API_VERSION}/workshop/profile/",
+        workshop_viewsets.WorkshopProfileView.as_view(),
+        name="workshop_profile",
+    ),
     # The writer's own agent reaches their writing kit through MCP
     path(f"api/{settings.API_VERSION}/mcp/", mcp.MCPView.as_view(), name="mcp"),
     path(
