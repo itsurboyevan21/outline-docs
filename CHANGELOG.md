@@ -8,6 +8,7 @@ and this project adheres to
 
 ### Added
 
+- ✨(deploy) add a one-server cloud install with HTTPS, sign-in and backups
 - ✨(frontend) let an instance turn the posthog pageviews off
 - ✨(frontend) add the writing kit: dataset shelf, chart hotkey, logo bank,
   style packs, source check and Substack hand-off

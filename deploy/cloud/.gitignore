@@ -1,0 +1,7 @@
+# Everything setup.sh generates: secrets, never committed
+.env
+keys/
+generated/
+realm.json
+credentials.txt
+backups/

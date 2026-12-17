@@ -1,0 +1,16 @@
+# HTTPS for the whole app. CADDY_TLS is the address Let's Encrypt writes to
+# when a certificate is about to expire, or `internal` for a local try.
+{$DOCS_HOST} {
+	tls {$CADDY_TLS}
+	encode zstd gzip
+
+	# Sign-in pages (Keycloak)
+	handle /auth/* {
+		reverse_proxy keycloak:8080
+	}
+
+	# Everything else: the editor and its API
+	handle {
+		reverse_proxy frontend:8083
+	}
+}
