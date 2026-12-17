@@ -41,3 +41,20 @@ export interface SetupFile {
   /** Who draws the charts: kept in the browser, so carried along. */
   chart_route?: 'key' | 'agent';
 }
+
+/** An entry of the history of the settings. */
+export interface WorkshopChange {
+  id: string;
+  number: number;
+  summary: string;
+  source: 'writer' | 'agent' | 'package';
+  kind: 'change' | 'undo' | 'restore';
+  target_number: number | null;
+  created_at: string;
+}
+
+/** Settings proposed to the writer, on until they keep or drop them. */
+export interface WorkshopTrial {
+  settings: WorkshopSettings;
+  summary: string;
+}

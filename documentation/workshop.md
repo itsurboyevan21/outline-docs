@@ -4,9 +4,10 @@ The workshop is where a writer bends the editor to how they work. The writing
 tools are no longer part of the editor itself: they belong to **packages**, and
 every feature of a package sits behind a switch.
 
-This is the first step of the malleable editor. It only holds switches. The
-history of changes with undo, the interview, recipes and sandboxed code blocks
-build on the same settings file.
+These are the first two steps of the malleable editor: the switches, and the
+safety net around every change (history, undo, try first, safe mode). The
+interview, recipes and sandboxed code blocks build on the same settings file
+and go through the same history.
 
 ## For the writer
 
@@ -20,9 +21,28 @@ signed-in editor of a document, whatever is switched off.
 - A feature can need another one: the logo bank needs charts. Its switch is
   kept, and it comes back with what it needs.
 - "Export my setup" downloads the switches as one `.docs-setup.json` file.
-  "Import a setup" loads one. Only switches are read from a file.
+  "Import a setup" loads one. Only switches are read from a file, and it is
+  tried first.
 - The style pack and the logo bank keep their own file, in the Style tab of
   the [writing kit](./writing-kit.md).
+
+## Changing without fear
+
+- **History.** Every change is a numbered entry with a sentence saying what
+  it did. The last 200 are kept.
+- **Undo** takes one change back and leaves the later ones. A value changed
+  again since is more recent and stays: when nothing is left to take back,
+  the editor says so.
+- **Go back here** returns the whole setup to how an entry left it.
+- Undo and going back are entries too, so they can be undone.
+- **Try first.** A proposed setup (an imported file today, a proposal of the
+  writer's agent later) is on in the current tab only. "Keep" saves it as one
+  entry, "Drop" forgets it. Closing the tab drops it.
+- **Safe mode** starts the editor with every package off, in the current tab
+  only, without touching the setup: from the workshop, or with
+  `?safe-mode=1` in the address (`?safe-mode=0` ends it).
+
+While a change is tried or safe mode is on, the workshop button says so.
 
 ## The first package: "How Evan writes"
 
@@ -63,5 +83,14 @@ The Kit button goes when none of its tabs is left.
   the signed-in user. The backend checks the shape of the switches and the
   size (64 KB), and keeps the rest as sent: the frontend owns the meaning of
   the file.
+- A `PUT` takes a `summary`, the sentence of its history entry. Settings
+  that change nothing leave no entry.
+- `GET /api/v1.0/workshop/changes/` lists the entries, newest first.
+  `POST /api/v1.0/workshop/changes/{id}/undo/` and `…/restore/` answer with
+  the new settings. Undo answers `409` when nothing is left to take back.
+- Undo works on the tree of settings, not on their meaning
+  (`core/services/workshop.py`): it will hold for recipes and blocks as it
+  does for switches. Every writer of the settings must go through
+  `workshop.apply`, or the change cannot be undone.
 - The last settings seen are kept in the browser, per user, so that a tool
   turned off does not flash on while a page loads.

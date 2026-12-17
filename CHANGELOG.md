@@ -8,8 +8,9 @@ and this project adheres to
 
 ### Added
 
-- ✨(frontend) add the workshop: a switch per writing tool, setup as a file
-- ✨(backend) add the workshop profile endpoint keeping a writer's setup
+- ✨(frontend) add the workshop: a switch per writing tool, setup as a file,
+  history with undo, try first and safe mode
+- ✨(backend) add the workshop profile and history endpoints
 - ✨(frontend) let an instance turn the posthog pageviews off
 - ✨(frontend) add the writing kit: dataset shelf, chart hotkey, logo bank,
   style packs, source check and Substack hand-off

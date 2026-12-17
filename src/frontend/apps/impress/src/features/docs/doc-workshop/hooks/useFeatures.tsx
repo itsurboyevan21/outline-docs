@@ -4,11 +4,15 @@ import { useAuth } from '@/features/auth';
 
 import { useWorkshopProfile } from '../api/workshop';
 import { FeatureId, HOW_EVAN_WRITES } from '../packages';
-import { useWorkshopCacheStore } from '../stores/useWorkshopStore';
+import {
+  readSafeModeParam,
+  useWorkshopCacheStore,
+  useWorkshopSessionStore,
+} from '../stores/useWorkshopStore';
 import { featuresOn } from '../utils/profile';
 
-/** The settings of the writer: from the server, else as last seen here. */
-export const useWorkshopSettings = () => {
+/** The settings the writer saved: from the server, else as last seen here. */
+export const useSavedWorkshopSettings = () => {
   const { user, authenticated } = useAuth();
   const { data } = useWorkshopProfile(authenticated);
   const userId = user?.id;
@@ -26,14 +30,39 @@ export const useWorkshopSettings = () => {
   return data?.settings ?? cached;
 };
 
+/** The settings in force: those being tried, else the saved ones. */
+export const useWorkshopSettings = () => {
+  const saved = useSavedWorkshopSettings();
+  const trial = useWorkshopSessionStore((state) => state.trial);
+  return trial?.settings ?? saved;
+};
+
+/** Whether safe mode is on, started from the workshop or from the address. */
+export const useSafeMode = () => {
+  const safeMode = useWorkshopSessionStore((state) => state.safeMode);
+  const setSafeMode = useWorkshopSessionStore((state) => state.setSafeMode);
+
+  useEffect(() => {
+    const asked = readSafeModeParam(window.location.search);
+    if (asked !== undefined) {
+      setSafeMode(asked);
+    }
+  }, [setSafeMode]);
+
+  return safeMode;
+};
+
 /**
  * Which writing tools are on for the writer. Every place a tool shows up
  * asks here first, so turning one off removes it from the whole editor.
  */
 export const useFeatures = () => {
   const settings = useWorkshopSettings();
+  const safeMode = useSafeMode();
   return useMemo(() => {
-    const on = featuresOn(settings, HOW_EVAN_WRITES);
+    const on = safeMode
+      ? new Set<string>()
+      : featuresOn(settings, HOW_EVAN_WRITES);
     return { has: (feature: FeatureId) => on.has(feature) };
-  }, [settings]);
+  }, [settings, safeMode]);
 };

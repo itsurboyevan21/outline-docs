@@ -1,7 +1,7 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
 
-import { WorkshopSettings } from '../types';
+import { WorkshopSettings, WorkshopTrial } from '../types';
 
 interface UseWorkshopStore {
   isOpen: boolean;
@@ -36,3 +36,40 @@ export const useWorkshopCacheStore = create<UseWorkshopCacheStore>()(
     { name: 'docs-workshop-settings' },
   ),
 );
+
+export const SAFE_MODE_PARAM = 'safe-mode';
+
+interface UseWorkshopSessionStore {
+  /**
+   * Settings being tried: they replace the saved ones in this tab only, and
+   * are gone with it unless the writer keeps them.
+   */
+  trial: WorkshopTrial | null;
+  startTrial: (trial: WorkshopTrial) => void;
+  endTrial: () => void;
+  /** Every package off, whatever the settings say: the way out of trouble. */
+  safeMode: boolean;
+  setSafeMode: (safeMode: boolean) => void;
+}
+
+export const useWorkshopSessionStore = create<UseWorkshopSessionStore>()(
+  persist(
+    (set) => ({
+      trial: null,
+      startTrial: (trial) => set({ trial }),
+      endTrial: () => set({ trial: null }),
+      safeMode: false,
+      setSafeMode: (safeMode) => set({ safeMode }),
+    }),
+    {
+      name: 'docs-workshop-session',
+      storage: createJSONStorage(() => sessionStorage),
+    },
+  ),
+);
+
+/** `?safe-mode=1` in the address starts safe mode, `?safe-mode=0` ends it. */
+export const readSafeModeParam = (search: string) => {
+  const value = new URLSearchParams(search).get(SAFE_MODE_PARAM);
+  return value === null ? undefined : value !== '0' && value !== 'false';
+};

@@ -17,10 +17,22 @@ import {
 } from '@/docs/doc-kit/components/kitUi';
 import { useKitSettingsStore } from '@/docs/doc-kit/stores/useKitStore';
 
-import { useSaveWorkshopSettings } from '../api/workshop';
-import { useWorkshopSettings } from '../hooks/useFeatures';
+import {
+  useRevertWorkshopChange,
+  useSaveWorkshopSettings,
+  useWorkshopChanges,
+} from '../api/workshop';
+import {
+  useSafeMode,
+  useSavedWorkshopSettings,
+  useWorkshopSettings,
+} from '../hooks/useFeatures';
 import { FeatureId, howEvanWrites } from '../packages';
-import { useWorkshopStore } from '../stores/useWorkshopStore';
+import {
+  useWorkshopSessionStore,
+  useWorkshopStore,
+} from '../stores/useWorkshopStore';
+import { WorkshopChange } from '../types';
 import {
   buildSetupFile,
   isDefaultSetup,
@@ -31,6 +43,9 @@ import {
   withFeature,
   withPackage,
 } from '../utils/profile';
+
+/** The entries of the history listed in the workshop. */
+const HISTORY_SHOWN = 30;
 
 const useFeatureTexts = (): Record<FeatureId, [string, string]> => {
   const { t } = useTranslation();
@@ -110,17 +125,58 @@ const useFeatureTexts = (): Record<FeatureId, [string, string]> => {
  * list of switches, one per writing tool, and the setup as a file.
  */
 export const WorkshopModal = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const guarded = useGuarded();
   const close = useWorkshopStore((state) => state.close);
   const settings = useWorkshopSettings();
+  const savedSettings = useSavedWorkshopSettings();
   const { mutateAsync: save } = useSaveWorkshopSettings();
+  const { mutateAsync: revert } = useRevertWorkshopChange();
+  const { data: changes } = useWorkshopChanges();
+  const { trial, startTrial, endTrial, setSafeMode } =
+    useWorkshopSessionStore();
+  const safeMode = useSafeMode();
+  const locale = i18n.language;
   const { chartRoute, setChartRoute } = useKitSettingsStore();
   const texts = useFeatureTexts();
   const importRef = useRef<HTMLInputElement>(null);
 
   const packageId = howEvanWrites.id;
   const packageOn = isPackageOn(settings, packageId);
+  const packageName = t('How Evan writes', {
+    description: 'Name of the built-in package of writing tools',
+  });
+  // While a setup is being tried, it is kept or dropped as a whole
+  const locked = !!trial;
+
+  const toggled = (name: string, on: boolean) =>
+    on
+      ? t('Turned {{name}} on', {
+          description: 'History entry: a tool or a package was turned on',
+          name,
+        })
+      : t('Turned {{name}} off', {
+          description: 'History entry: a tool or a package was turned off',
+          name,
+        });
+
+  const describe = (change: WorkshopChange) => {
+    if (change.kind === 'undo') {
+      return t('Undid #{{number}}: {{summary}}', {
+        description: 'History entry: an earlier change was undone',
+        number: change.target_number,
+        summary: change.summary,
+      });
+    }
+    if (change.kind === 'restore') {
+      return t('Went back to the setup of #{{number}}', {
+        description:
+          'History entry: the setup of an earlier entry was restored',
+        number: change.target_number,
+      });
+    }
+    return change.summary;
+  };
 
   const handleExport = () =>
     download(
@@ -140,13 +196,19 @@ export const WorkshopModal = () => {
     void guarded(
       async () => {
         const setup = parseSetupFile(await file.text());
-        await save(setup.settings);
+        startTrial({
+          settings: { ...savedSettings, ...setup.settings },
+          summary: t('Imported the setup {{file}}', {
+            description: 'History entry: a setup file was imported',
+            file: file.name,
+          }),
+        });
         if (setup.chart_route) {
           setChartRoute(setup.chart_route);
         }
       },
-      t('Setup imported.', {
-        description: 'Toast after importing a setup file',
+      t('You are trying this setup. Keep it or drop it in the workshop.', {
+        description: 'Toast after loading a setup file to try',
       }),
     );
   };
@@ -186,10 +248,66 @@ export const WorkshopModal = () => {
           )}
         </Hint>
 
+        {safeMode && (
+          <Row>
+            <Box $flex="1" $gap="3xs">
+              <Text $size="sm" $weight="bold">
+                {t('Safe mode is on', {
+                  description: 'Title of the safe mode notice',
+                })}
+              </Text>
+              <Hint>
+                {t(
+                  'Every package is off in this tab, whatever the switches say. Your setup is untouched.',
+                  { description: 'Explanation of the safe mode notice' },
+                )}
+              </Hint>
+            </Box>
+            <Button size="small" onClick={() => setSafeMode(false)}>
+              {t('Leave safe mode', {
+                description: 'Button ending safe mode',
+              })}
+            </Button>
+          </Row>
+        )}
+
+        {trial && (
+          <Row>
+            <Box $flex="1" $gap="3xs">
+              <Text $size="sm" $weight="bold">
+                {t('You are trying a change', {
+                  description: 'Title of the notice of a setup being tried',
+                })}
+              </Text>
+              <Hint>
+                {t(
+                  '{{summary}}. It is on in this tab only, until you keep it.',
+                  {
+                    description: 'Explanation of a setup being tried',
+                    summary: trial.summary,
+                  },
+                )}
+              </Hint>
+            </Box>
+            <Button
+              size="small"
+              onClick={() =>
+                void guarded(async () => {
+                  await save(trial);
+                  endTrial();
+                })
+              }
+            >
+              {t('Keep', { description: 'Button keeping the change tried' })}
+            </Button>
+            <Button size="small" variant="secondary" onClick={endTrial}>
+              {t('Drop', { description: 'Button dropping the change tried' })}
+            </Button>
+          </Row>
+        )}
+
         <Section
-          title={t('How Evan writes', {
-            description: 'Name of the built-in package of writing tools',
-          })}
+          title={packageName}
           hint={t('The writing tools this editor ships with.', {
             description: 'Description of the built-in package',
           })}
@@ -207,9 +325,13 @@ export const WorkshopModal = () => {
               aria-label={t('Turn every tool of this package on or off', {
                 description: 'Accessible name of the switch of a package',
               })}
+              disabled={locked}
               onChange={() =>
                 void guarded(() =>
-                  save(withPackage(settings, packageId, !packageOn)),
+                  save({
+                    settings: withPackage(settings, packageId, !packageOn),
+                    summary: toggled(packageName, !packageOn),
+                  }),
                 )
               }
             />
@@ -248,18 +370,19 @@ export const WorkshopModal = () => {
                 </Box>
                 <Switch
                   checked={switchedOn}
-                  disabled={!packageOn}
+                  disabled={!packageOn || locked}
                   aria-label={name}
                   onChange={() =>
                     void guarded(() =>
-                      save(
-                        withFeature(
+                      save({
+                        settings: withFeature(
                           settings,
                           packageId,
                           feature.id,
                           !switchedOn,
                         ),
-                      ),
+                        summary: toggled(name, !switchedOn),
+                      }),
                     )
                   }
                 />
@@ -273,7 +396,7 @@ export const WorkshopModal = () => {
             description: 'Title of the setup export section',
           })}
           hint={t(
-            'Carry your switches to another account, or share them. Your style pack and logos have their own file, in the Style tab of the kit.',
+            'Carry your switches to another account, or share them. A setup you import is tried first: nothing is saved until you keep it. Your style pack and logos have their own file, in the Style tab of the kit.',
             { description: 'Hint of the setup export section' },
           )}
         >
@@ -286,6 +409,7 @@ export const WorkshopModal = () => {
             <Button
               size="small"
               variant="secondary"
+              disabled={locked}
               onClick={() => importRef.current?.click()}
             >
               {t('Import a setup', {
@@ -296,10 +420,16 @@ export const WorkshopModal = () => {
               size="small"
               variant="tertiary"
               color="neutral"
-              disabled={isDefaultSetup(settings)}
+              disabled={isDefaultSetup(settings) || locked}
               onClick={() =>
                 void guarded(
-                  () => save({ ...settings, packages: {} }),
+                  () =>
+                    save({
+                      settings: { ...settings, packages: {} },
+                      summary: t('Went back to the defaults', {
+                        description: 'History entry: the setup was reset',
+                      }),
+                    }),
                   t('Everything is back on.', {
                     description: 'Toast after resetting the setup',
                   }),
@@ -322,6 +452,109 @@ export const WorkshopModal = () => {
             />
           </Box>
         </Section>
+
+        <Section
+          title={t('History', {
+            description: 'Title of the history of changes of the workshop',
+          })}
+          hint={t(
+            'Every change to your setup, newest first. Undo takes one change back and leaves the later ones. Go back here returns the whole setup to how that change left it.',
+            { description: 'Hint of the history of the workshop' },
+          )}
+        >
+          {!changes?.length && (
+            <Hint>
+              {t('Nothing changed yet.', {
+                description: 'Shown when the history of the workshop is empty',
+              })}
+            </Hint>
+          )}
+          {changes?.slice(0, HISTORY_SHOWN).map((change, index) => (
+            <Row key={change.id}>
+              <Box $flex="1" $gap="3xs">
+                <Text $size="sm">
+                  #{change.number} {describe(change)}
+                </Text>
+                <Hint>
+                  {new Date(change.created_at).toLocaleString(locale, {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  })}
+                  {change.source !== 'writer' &&
+                    ` · ${
+                      change.source === 'agent'
+                        ? t('by your agent', {
+                            description: 'Author of a change: the agent',
+                          })
+                        : t('by a package', {
+                            description: 'Author of a change: a package',
+                          })
+                    }`}
+                </Hint>
+              </Box>
+              <Button
+                size="small"
+                variant="secondary"
+                disabled={locked}
+                aria-label={t('Undo change #{{number}}', {
+                  description: 'Accessible name of the undo button of a change',
+                  number: change.number,
+                })}
+                onClick={() =>
+                  void guarded(() => revert({ id: change.id, action: 'undo' }))
+                }
+              >
+                {t('Undo', { description: 'Button undoing one change' })}
+              </Button>
+              {index > 0 && (
+                <Button
+                  size="small"
+                  variant="tertiary"
+                  color="neutral"
+                  disabled={locked}
+                  aria-label={t('Go back to the setup of #{{number}}', {
+                    description:
+                      'Accessible name of the restore button of a change',
+                    number: change.number,
+                  })}
+                  onClick={() =>
+                    void guarded(() =>
+                      revert({ id: change.id, action: 'restore' }),
+                    )
+                  }
+                >
+                  {t('Go back here', {
+                    description: 'Button restoring the setup of a change',
+                  })}
+                </Button>
+              )}
+            </Row>
+          ))}
+        </Section>
+
+        {!safeMode && (
+          <Section
+            title={t('Safe mode', {
+              description: 'Title of the safe mode section',
+            })}
+            hint={t(
+              'If the editor ever misbehaves after a change, safe mode starts it with every package off, in this tab only. You can also add ?safe-mode=1 to the address.',
+              { description: 'Hint of the safe mode section' },
+            )}
+          >
+            <Box $direction="row">
+              <Button
+                size="small"
+                variant="secondary"
+                onClick={() => setSafeMode(true)}
+              >
+                {t('Start safe mode', {
+                  description: 'Button starting safe mode',
+                })}
+              </Button>
+            </Box>
+          </Section>
+        )}
       </Box>
     </Modal>
   );
@@ -331,9 +564,21 @@ export const WorkshopModal = () => {
 export const WorkshopButton = () => {
   const { t } = useTranslation();
   const open = useWorkshopStore((state) => state.open);
+  const isTrying = useWorkshopSessionStore((state) => !!state.trial);
+  const safeMode = useSafeMode();
   const label = t('Workshop: choose the writing tools you use', {
     description: 'Accessible name of the button opening the workshop',
   });
+  // What is unusual about this tab stays in sight, one click from its way out
+  const state = safeMode
+    ? t('Safe mode', {
+        description: 'Label of the workshop button in safe mode',
+      })
+    : isTrying
+      ? t('Trying a change', {
+          description: 'Label of the workshop button while a setup is tried',
+        })
+      : undefined;
 
   return (
     <Button
@@ -344,6 +589,8 @@ export const WorkshopButton = () => {
       title={label}
       onClick={open}
       icon={<Icon iconName="tune" $size="24px" />}
-    />
+    >
+      {state}
+    </Button>
   );
 };
