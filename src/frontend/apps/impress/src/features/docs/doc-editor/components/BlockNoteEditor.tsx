@@ -51,6 +51,7 @@ import { useChartHotkey } from '@/docs/doc-kit/hooks/useChartHotkey';
 import { type Doc } from '@/docs/doc-management/types';
 import { OutlinePullMenu } from '@/docs/doc-outline/components/OutlinePullMenu';
 import { useOutlinePullShortcut } from '@/docs/doc-outline/hooks/useOutlinePullShortcut';
+import { useFeatures } from '@/docs/doc-workshop/hooks/useFeatures';
 import { avatarUrlFromName, useAuth } from '@/features/auth';
 import { useRightPanelStore } from '@/features/right-panel/stores/useRightPanelStore';
 import { useAnalytics } from '@/libs/Analytics';
@@ -366,9 +367,13 @@ export const BlockNoteEditor = ({ doc, provider }: BlockNoteEditorProps) => {
 
   useShortcuts(editor, refEditorContainer.current);
 
-  useOutlinePullShortcut(editor, !!user && !!doc.abilities.update);
+  // The writing tools are for signed-in editors, and each can be turned off
+  const features = useFeatures();
+  const canUseTools = !!user && !!doc.abilities.update;
 
-  useChartHotkey(editor, doc.id, !!user && !!doc.abilities.update);
+  useOutlinePullShortcut(editor, canUseTools && features.has('pull'));
+
+  useChartHotkey(editor, doc.id, canUseTools && features.has('charts'));
 
   useUploadStatus(editor);
 
@@ -411,9 +416,12 @@ export const BlockNoteEditor = ({ doc, provider }: BlockNoteEditorProps) => {
         )}
         <BlockNoteSuggestionMenu
           aiAllowed={aiBlockNoteAllowed}
-          outlineAllowed={!!user && !!doc.abilities.update}
+          outlineAllowed={canUseTools}
+          docId={doc.id}
         />
-        {!!user && !!doc.abilities.update && <OutlinePullMenu docId={doc.id} />}
+        {canUseTools && features.has('pull') && (
+          <OutlinePullMenu docId={doc.id} />
+        )}
         <BlockNoteToolbar aiAllowed={aiBlockNoteAllowed} />
         <DocsSideMenu />
         {showComments && <FloatingComposerController />}

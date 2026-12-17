@@ -2850,3 +2850,128 @@ class DocumentMigration(models.Model):
 
     def __str__(self):
         return f"{self.document_id!s}: {self.status:s}"
+
+
+class WorkshopProfile(BaseModel):
+    """
+    How a writer has set the editor up: which packages are on, and which of
+    their features are switched off.
+
+    One per user. The frontend knows what each switch does; the backend only
+    keeps the file, so that it follows the writer from one device to another
+    and can be read by their own agent.
+    """
+
+    user = models.OneToOneField(
+        User, on_delete=models.CASCADE, related_name="workshop_profile"
+    )
+    settings = models.JSONField(default=dict, blank=True)
+    # "How I write": drafted by the interview, edited by the writer. Later
+    # proposals are judged against it.
+    about = models.TextField(blank=True, default="")
+
+    class Meta:
+        db_table = "impress_workshop_profile"
+        verbose_name = _("Workshop profile")
+        verbose_name_plural = _("Workshop profiles")
+
+    def __str__(self):
+        return f"Workshop profile of {self.user!s}"
+
+
+class WorkshopChange(BaseModel):
+    """
+    One change a writer, their agent or a package made to their workshop
+    profile, with the settings before and after it.
+
+    The history is what makes the editor safe to bend: any entry can be
+    undone, and the whole setup can be put back as it was after any of them.
+    """
+
+    class Source(models.TextChoices):
+        """Who made the change."""
+
+        WRITER = "writer", _("Writer")
+        AGENT = "agent", _("Agent")
+        PACKAGE = "package", _("Package")
+
+    class Kind(models.TextChoices):
+        """What the entry is: a change, or one taken back."""
+
+        CHANGE = "change", _("Change")
+        UNDO = "undo", _("Undo")
+        RESTORE = "restore", _("Restore")
+
+    # The entries kept per writer: the oldest go first
+    MAX_PER_USER = 200
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="workshop_changes"
+    )
+    number = models.PositiveIntegerField()
+    summary = models.CharField(max_length=300)
+    source = models.CharField(
+        max_length=10, choices=Source.choices, default=Source.WRITER
+    )
+    # An undo or a restore names the entry it acted on
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.CHANGE)
+    target_number = models.PositiveIntegerField(null=True, blank=True)
+    before = models.JSONField(default=dict, blank=True)
+    after = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        db_table = "impress_workshop_change"
+        ordering = ("-number",)
+        verbose_name = _("Workshop change")
+        verbose_name_plural = _("Workshop changes")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "number"], name="unique_workshop_change_number"
+            ),
+        ]
+
+    def __str__(self):
+        return f"Workshop change {self.number} of {self.user!s}"
+
+
+class WorkshopProposal(BaseModel):
+    """
+    A change to a writer's setup that their agent suggests.
+
+    An agent can only propose: nothing changes until the writer keeps the
+    proposal, after trying it if they wish.
+    """
+
+    class Status(models.TextChoices):
+        """What the writer did with the proposal."""
+
+        PENDING = "pending", _("Pending")
+        KEPT = "kept", _("Kept")
+        DROPPED = "dropped", _("Dropped")
+
+    # Pending proposals a writer can have: an agent must not flood them
+    MAX_PENDING = 20
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="workshop_proposals"
+    )
+    summary = models.CharField(max_length=300)
+    reason = models.TextField(blank=True, default="")
+    # [{"package": id, "feature": id or None for the whole package, "on": bool}]
+    switches = models.JSONField(default=list, blank=True)
+    # [{"action": "add", "recipe": {...}} or {"action": "remove", "id": id}]
+    recipes = models.JSONField(default=list, blank=True)
+    # A new "how I write" text, when the proposal carries one
+    about = models.TextField(null=True, blank=True)
+    status = models.CharField(
+        max_length=10, choices=Status.choices, default=Status.PENDING
+    )
+
+    class Meta:
+        db_table = "impress_workshop_proposal"
+        ordering = ("created_at",)
+        verbose_name = _("Workshop proposal")
+        verbose_name_plural = _("Workshop proposals")
+
+    def __str__(self):
+        return f"Workshop proposal of {self.user!s}: {self.summary}"

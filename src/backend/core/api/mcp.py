@@ -18,7 +18,8 @@ from django.utils.decorators import method_decorator
 from django.views import View
 from django.views.decorators.csrf import csrf_exempt
 
-from core import models
+from core import models, workshop_packages
+from core.services import workshop
 
 from . import kit_serializers
 
@@ -295,6 +296,91 @@ def fail_chart_request(user, args):
     return {"id": str(chart.id), "status": chart.status}
 
 
+INTERVIEW_GUIDE = (
+    "To fit the editor to the writer, interview them first, one question at a "
+    "time: what they write and where it is published, where their facts come "
+    "from, how they plan a piece, what their first hour of writing looks "
+    "like, what they copy and paste most, what breaks their focus. Then "
+    "write a half-page 'how I write' text in their voice and propose it with "
+    "propose_workshop_change (about). Then propose the changes that follow "
+    "from it, one proposal per idea, each with the reason in one or two "
+    "plain sentences. You can only propose: the writer tries and keeps each "
+    "change in the Workshop of the editor. Only switch off what they told "
+    "you they do not use. When they repeat a task by hand that a tool does "
+    "not cover, propose a recipe for it (see recipe_format)."
+)
+
+
+def get_workshop(user, _args):
+    """How the editor is set up for the writer, and what can be changed."""
+    profile = models.WorkshopProfile.objects.filter(user=user).first()
+    settings = profile.settings if profile else {}
+    return {
+        "how_i_write": profile.about if profile else "",
+        "packages": [
+            {
+                "id": package["id"],
+                "name": package["name"],
+                "description": package["description"],
+                "on": (settings.get("packages") or {})
+                .get(package["id"], {})
+                .get("enabled")
+                is not False,
+                "features": [
+                    {
+                        **feature,
+                        "on": workshop.is_on(settings, package["id"], feature["id"]),
+                    }
+                    for feature in package["features"]
+                ],
+            }
+            for package in workshop_packages.PACKAGES.values()
+        ],
+        "recipes": settings.get("recipes") or [],
+        "recipe_format": workshop.RECIPE_FORMAT,
+        "waiting_proposals": [
+            {"id": str(proposal.pk), "summary": proposal.summary}
+            for proposal in models.WorkshopProposal.objects.filter(
+                user=user, status=models.WorkshopProposal.Status.PENDING
+            )
+        ],
+        "recent_changes": [
+            {
+                "number": change.number,
+                "summary": change.summary,
+                "kind": change.kind,
+                "source": change.source,
+            }
+            for change in models.WorkshopChange.objects.filter(user=user)[:10]
+        ],
+        "guide": INTERVIEW_GUIDE,
+    }
+
+
+def propose_workshop_change(user, args):
+    """Suggest a change to the writer's setup. It waits for the writer."""
+    about = args.get("about")
+    if about is not None:
+        about = _str(args, "about", max_length=20_000)
+    try:
+        proposal = workshop.propose(
+            user,
+            _str(args, "summary", required=True, max_length=300),
+            args.get("switches") or [],
+            reason=_str(args, "reason", max_length=2000),
+            about=about,
+            recipes=args.get("recipes") or [],
+        )
+    except workshop.InvalidProposal as error:
+        raise ToolError(str(error)) from error
+    return {
+        "id": str(proposal.pk),
+        "status": "waiting for the writer",
+        "next": "Tell the writer to open the Workshop of the editor, where "
+        "they can try, keep or drop this proposal.",
+    }
+
+
 def _tool(handler, description, properties=None, required=None):
     return {
         "handler": handler,
@@ -370,6 +456,54 @@ TOOLS = {
             "Report that a requested chart cannot be drawn, and why.",
             {"request_id": STRING, "reason": STRING},
             ["request_id", "reason"],
+        ),
+        _tool(
+            get_workshop,
+            "Read how the editor is set up for the writer: their 'how I write' "
+            "text, the packages and which of their features are on, the "
+            "proposals waiting for them and their latest changes. Read it "
+            "before interviewing the writer or proposing a change.",
+        ),
+        _tool(
+            propose_workshop_change,
+            "Propose a change to the writer's setup: features to turn on or "
+            "off, recipes to add or remove (new commands of the slash menu, "
+            "see recipe_format in get_workshop), and/or a new 'how I write' "
+            "text (about). Nothing changes until the writer keeps the "
+            "proposal in the editor.",
+            {
+                "summary": STRING,
+                "reason": STRING,
+                "about": STRING,
+                "recipes": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "action": {"type": "string", "enum": ["add", "remove"]},
+                            "recipe": {"type": "object"},
+                            "id": STRING,
+                        },
+                    },
+                },
+                "switches": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "package": STRING,
+                            "feature": {
+                                "type": ["string", "null"],
+                                "description": "Leave out or null for the "
+                                "whole package.",
+                            },
+                            "on": {"type": "boolean"},
+                        },
+                        "required": ["package", "on"],
+                    },
+                },
+            },
+            ["summary"],
         ),
     ]
 }

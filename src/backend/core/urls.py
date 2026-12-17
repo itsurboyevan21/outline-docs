@@ -7,7 +7,7 @@ from lasuite.oidc_login.urls import urlpatterns as oidc_urls
 from lasuite.oidc_resource_server.urls import urlpatterns as oidc_resource_server_urls
 from rest_framework.routers import DefaultRouter
 
-from core.api import kit_viewsets, mcp, viewsets
+from core.api import kit_viewsets, mcp, viewsets, workshop_viewsets
 from core.external_api import viewsets as external_api_viewsets
 
 # - Main endpoints
@@ -19,6 +19,16 @@ router.register("shelf", kit_viewsets.ShelfSourceViewSet, basename="shelf")
 router.register("logos", kit_viewsets.LogoViewSet, basename="logos")
 router.register("charts", kit_viewsets.ChartViewSet, basename="charts")
 router.register("style-packs", kit_viewsets.StylePackViewSet, basename="style_packs")
+router.register(
+    "workshop/changes",
+    workshop_viewsets.WorkshopChangeViewSet,
+    basename="workshop_changes",
+)
+router.register(
+    "workshop/proposals",
+    workshop_viewsets.WorkshopProposalViewSet,
+    basename="workshop_proposals",
+)
 router.register("agent-tokens", kit_viewsets.AgentTokenViewSet, basename="agent_tokens")
 
 # - Routes nested under a document
@@ -88,6 +98,12 @@ urlpatterns = [
         ),
     ),
     path(f"api/{settings.API_VERSION}/config/", viewsets.ConfigView.as_view()),
+    # How a writer has set the editor up
+    path(
+        f"api/{settings.API_VERSION}/workshop/profile/",
+        workshop_viewsets.WorkshopProfileView.as_view(),
+        name="workshop_profile",
+    ),
     # The writer's own agent reaches their writing kit through MCP
     path(f"api/{settings.API_VERSION}/mcp/", mcp.MCPView.as_view(), name="mcp"),
     path(
