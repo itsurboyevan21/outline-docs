@@ -7,6 +7,7 @@ from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
 from core import models
+from core.services import workshop
 
 # A profile is a list of switches: far below this, even with many packages
 SETTINGS_MAX_BYTES = 64 * 1024
@@ -21,7 +22,8 @@ class WorkshopProfileSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = models.WorkshopProfile
-        fields = ["settings", "summary", "updated_at"]
+        fields = ["settings", "summary", "about", "updated_at"]
+        extra_kwargs = {"about": {"max_length": 20_000}}
         read_only_fields = ["updated_at"]
 
     def validate_settings(self, settings):
@@ -69,3 +71,37 @@ class WorkshopChangeSerializer(serializers.ModelSerializer):
             "created_at",
         ]
         read_only_fields = fields
+
+
+class WorkshopProposalSerializer(serializers.ModelSerializer):
+    """
+    A change suggested to the writer. `settings` is what their setup would
+    be with it, for the editor to try before anything is saved.
+    """
+
+    settings = serializers.SerializerMethodField()
+    switches = serializers.JSONField()
+
+    class Meta:
+        model = models.WorkshopProposal
+        fields = [
+            "id",
+            "summary",
+            "reason",
+            "switches",
+            "about",
+            "status",
+            "settings",
+            "created_at",
+        ]
+        read_only_fields = ["id", "status", "settings", "created_at"]
+        extra_kwargs = {
+            "reason": {"max_length": 2000},
+            "about": {"max_length": 20_000},
+        }
+
+    def get_settings(self, proposal):
+        """The settings of the writer with the switches of the proposal."""
+        return workshop.with_switches(
+            workshop.current_settings(proposal.user), proposal.switches
+        )

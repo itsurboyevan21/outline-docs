@@ -2866,6 +2866,9 @@ class WorkshopProfile(BaseModel):
         User, on_delete=models.CASCADE, related_name="workshop_profile"
     )
     settings = models.JSONField(default=dict, blank=True)
+    # "How I write": drafted by the interview, edited by the writer. Later
+    # proposals are judged against it.
+    about = models.TextField(blank=True, default="")
 
     class Meta:
         db_table = "impress_workshop_profile"
@@ -2929,3 +2932,44 @@ class WorkshopChange(BaseModel):
 
     def __str__(self):
         return f"Workshop change {self.number} of {self.user!s}"
+
+
+class WorkshopProposal(BaseModel):
+    """
+    A change to a writer's setup that their agent suggests.
+
+    An agent can only propose: nothing changes until the writer keeps the
+    proposal, after trying it if they wish.
+    """
+
+    class Status(models.TextChoices):
+        """What the writer did with the proposal."""
+
+        PENDING = "pending", _("Pending")
+        KEPT = "kept", _("Kept")
+        DROPPED = "dropped", _("Dropped")
+
+    # Pending proposals a writer can have: an agent must not flood them
+    MAX_PENDING = 20
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="workshop_proposals"
+    )
+    summary = models.CharField(max_length=300)
+    reason = models.TextField(blank=True, default="")
+    # [{"package": id, "feature": id or None for the whole package, "on": bool}]
+    switches = models.JSONField(default=list, blank=True)
+    # A new "how I write" text, when the proposal carries one
+    about = models.TextField(null=True, blank=True)
+    status = models.CharField(
+        max_length=10, choices=Status.choices, default=Status.PENDING
+    )
+
+    class Meta:
+        db_table = "impress_workshop_proposal"
+        ordering = ("created_at",)
+        verbose_name = _("Workshop proposal")
+        verbose_name_plural = _("Workshop proposals")
+
+    def __str__(self):
+        return f"Workshop proposal of {self.user!s}: {self.summary}"

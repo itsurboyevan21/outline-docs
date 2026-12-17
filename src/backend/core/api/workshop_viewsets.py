@@ -25,7 +25,23 @@ class WorkshopProfileView(views.APIView):
         return drf.response.Response(
             workshop_serializers.WorkshopProfileSerializer(profile).data
             if profile
-            else {"settings": {}, "updated_at": None}
+            else {"settings": {}, "about": "", "updated_at": None}
+        )
+
+    def patch(self, request):
+        """Change the "how I write" text of the user: theirs to edit freely."""
+        serializer = workshop_serializers.WorkshopProfileSerializer(
+            data=request.data, partial=True
+        )
+        serializer.is_valid(raise_exception=True)
+        profile, _created = models.WorkshopProfile.objects.get_or_create(
+            user=request.user
+        )
+        if "about" in serializer.validated_data:
+            profile.about = serializer.validated_data["about"]
+            profile.save()
+        return drf.response.Response(
+            workshop_serializers.WorkshopProfileSerializer(profile).data
         )
 
     def put(self, request):
@@ -79,3 +95,58 @@ class WorkshopChangeViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         """Put the settings back as they were right after this change."""
         profile, _change = workshop.restore(self.get_object())
         return self._answer(profile)
+
+
+class WorkshopProposalViewSet(
+    mixins.ListModelMixin, mixins.CreateModelMixin, viewsets.GenericViewSet
+):
+    """
+    The changes suggested to the logged-in user and waiting for them. An
+    agent proposes through MCP, the interview of the editor through here.
+    """
+
+    permission_classes = [permissions.IsAuthenticated]
+    pagination_class = None
+    serializer_class = workshop_serializers.WorkshopProposalSerializer
+    queryset = models.WorkshopProposal.objects.all()
+
+    def get_queryset(self):
+        """Limit to the pending proposals of the logged-in user."""
+        return self.queryset.filter(
+            user=self.request.user, status=models.WorkshopProposal.Status.PENDING
+        )
+
+    def create(self, request, *args, **kwargs):
+        """Note a proposal made in the editor, on the writer's own model."""
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        try:
+            proposal = workshop.propose(
+                request.user,
+                data["summary"],
+                data.get("switches", []),
+                reason=data.get("reason", ""),
+                about=data.get("about"),
+            )
+        except workshop.InvalidProposal as error:
+            raise drf.exceptions.ValidationError({"detail": str(error)}) from error
+        return drf.response.Response(
+            self.get_serializer(proposal).data, status=drf.status.HTTP_201_CREATED
+        )
+
+    @drf.decorators.action(detail=True, methods=["post"])
+    def keep(self, request, *args, **kwargs):
+        """Keep the proposal: it becomes a change of the history."""
+        profile = workshop.keep(self.get_object())
+        return drf.response.Response(
+            workshop_serializers.WorkshopProfileSerializer(profile).data
+        )
+
+    @drf.decorators.action(detail=True, methods=["post"])
+    def drop(self, request, *args, **kwargs):
+        """Drop the proposal: nothing changes."""
+        proposal = self.get_object()
+        proposal.status = models.WorkshopProposal.Status.DROPPED
+        proposal.save()
+        return drf.response.Response(status=drf.status.HTTP_204_NO_CONTENT)

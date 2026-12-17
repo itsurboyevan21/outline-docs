@@ -24,6 +24,11 @@ router.register(
     workshop_viewsets.WorkshopChangeViewSet,
     basename="workshop_changes",
 )
+router.register(
+    "workshop/proposals",
+    workshop_viewsets.WorkshopProposalViewSet,
+    basename="workshop_proposals",
+)
 router.register("agent-tokens", kit_viewsets.AgentTokenViewSet, basename="agent_tokens")
 
 # - Routes nested under a document

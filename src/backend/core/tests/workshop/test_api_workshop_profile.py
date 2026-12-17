@@ -39,7 +39,7 @@ def test_api_workshop_profile_default():
     response = client.get(URL)
 
     assert response.status_code == 200
-    assert response.json() == {"settings": {}, "updated_at": None}
+    assert response.json() == {"settings": {}, "about": "", "updated_at": None}
     assert not models.WorkshopProfile.objects.exists()
 
 
