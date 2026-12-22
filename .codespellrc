@@ -1,0 +1,3 @@
+[codespell]
+# "fo" is the formatting namespace of OpenDocument XML
+ignore-words-list = fo
