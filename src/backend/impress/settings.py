@@ -542,7 +542,7 @@ class Base(Configuration):
 
     # Mail
     EMAIL_BACKEND = values.Value("django.core.mail.backends.smtp.EmailBackend")
-    EMAIL_BRAND_NAME = values.Value(None)
+    EMAIL_BRAND_NAME = values.Value("Counterweight")
     EMAIL_HOST = values.Value(None)
     EMAIL_HOST_USER = values.Value(None)
     EMAIL_HOST_PASSWORD = SecretFileValue(None)
