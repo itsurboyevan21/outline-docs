@@ -79,7 +79,7 @@ test.describe('Left panel desktop', () => {
       theme_customization: {
         header: {
           icon: {
-            src: '/assets/icon-docs.svg',
+            src: '/assets/logo.png',
             style: {
               width: '100px',
               height: 'auto',
@@ -99,7 +99,7 @@ test.describe('Left panel desktop', () => {
     });
 
     await expect(logoImage).not.toHaveAttribute('src', '/assets/icon-docs.svg');
-    await expect(logoImage).toHaveAttribute('src', '/assets/icon-docs.svg');
+    await expect(logoImage).toHaveAttribute('src', '/assets/logo.png');
     await expect(logoImage).toHaveAttribute('alt', '');
   });
 

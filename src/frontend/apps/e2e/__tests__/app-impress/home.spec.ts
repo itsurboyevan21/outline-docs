@@ -172,7 +172,7 @@ test.describe('Home page', () => {
 
     // Homepage content, not the login page
     await expect(
-      page.locator('h2').getByText('Govs ❤️ Open Source.'),
+      page.locator('h2').getByText('An uncompromising writing experience.'),
     ).toBeVisible();
   });
 });
