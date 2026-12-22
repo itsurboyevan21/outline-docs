@@ -14,7 +14,6 @@ import { useTranslation } from 'react-i18next';
 import { useConfig } from '@/core/config/api';
 import { CommentToolbarButton } from '@/docs/doc-comments/components/CommentToolbarButton';
 
-import BlockNoteAI from '../AI/';
 import { AIGroupButton } from '../AI/AIButtonMIT';
 import { getCalloutFormattingToolbarItems } from '../custom-blocks';
 
@@ -29,9 +28,7 @@ const ModalConfirmDownloadUnsafe = dynamic(
   { ssr: false },
 );
 
-const AIToolbarButton = BlockNoteAI?.AIToolbarButton;
-
-export const BlockNoteToolbar = ({ aiAllowed }: { aiAllowed: boolean }) => {
+export const BlockNoteToolbar = () => {
   const editor = useBlockNoteEditor();
   const [confirmOpen, setIsConfirmOpen] = useState(false);
   const [onConfirm, setOnConfirm] = useState<() => void | Promise<void>>();
@@ -90,9 +87,7 @@ export const BlockNoteToolbar = ({ aiAllowed }: { aiAllowed: boolean }) => {
 
         <CommentToolbarButton />
 
-        {aiAllowed && AIToolbarButton && <AIToolbarButton />}
-
-        {/* Extra button to do some AI powered actions - only if AIToolbarButton is not available because of MIT license */}
+        {/* Extra button to do some AI powered actions */}
         {conf?.AI_FEATURE_ENABLED && conf?.AI_FEATURE_LEGACY_ENABLED && (
           <AIGroupButton key="AIButton" />
         )}
@@ -101,12 +96,7 @@ export const BlockNoteToolbar = ({ aiAllowed }: { aiAllowed: boolean }) => {
         <MarkdownButton key="customButton" />
       </FormattingToolbar>
     );
-  }, [
-    toolbarItems,
-    aiAllowed,
-    conf?.AI_FEATURE_ENABLED,
-    conf?.AI_FEATURE_LEGACY_ENABLED,
-  ]);
+  }, [toolbarItems, conf?.AI_FEATURE_ENABLED, conf?.AI_FEATURE_LEGACY_ENABLED]);
 
   return (
     <>

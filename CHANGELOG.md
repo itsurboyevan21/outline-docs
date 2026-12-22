@@ -8,6 +8,8 @@ and this project adheres to
 
 ### Added
 
+- ✨(frontend) write our own columns block and PDF, Word and OpenDocument
+  exports, on permissively licensed libraries
 - ✨(frontend) let an instance turn the posthog pageviews off
 - ✨(frontend) add the writing kit: dataset shelf, chart hotkey, logo bank,
   style packs, source check and Substack hand-off
@@ -26,6 +28,8 @@ and this project adheres to
 
 ### Changed
 
+- 🔥(frontend) remove the GPL BlockNote XL packages (AI menu, columns,
+  exporters) and the `PUBLISH_AS_MIT` build switch
 - 🐛(frontend) stop turning dollar amounts into inline formulas
 - 💄(frontend) use the theme font in the editor #3020
 - ⚡️(ci) skip the checks that a change does not concern

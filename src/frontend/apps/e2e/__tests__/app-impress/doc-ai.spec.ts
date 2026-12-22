@@ -8,11 +8,7 @@ import {
   overrideConfig,
   verifyDocName,
 } from './utils-common';
-import {
-  mockAIResponse,
-  openSuggestionMenu,
-  writeInEditor,
-} from './utils-editor';
+import { openSuggestionMenu, writeInEditor } from './utils-editor';
 
 if (process.env.IS_INSTANCE !== 'true') {
   test.describe('Doc AI feature', () => {
@@ -51,117 +47,6 @@ if (process.env.IS_INSTANCE !== 'true') {
           page.getByRole('button', { name: config.selector, exact: true }),
         ).toBeHidden();
       });
-    });
-
-    test('it checks the AI feature and accepts changes', async ({
-      page,
-      browserName,
-    }) => {
-      await overrideConfig(page, {
-        AI_BOT: {
-          name: 'Albert AI',
-          color: '#8bc6ff',
-        },
-        AI_FEATURE_ENABLED: true,
-        AI_FEATURE_BLOCKNOTE_ENABLED: true,
-      });
-
-      await mockAIResponse(page);
-
-      await page.goto('/');
-
-      await createDoc(page, 'doc-ai', browserName, 1);
-
-      await openSuggestionMenu({ page });
-      await page.getByText('Ask AI').click();
-      await expect(
-        page.getByRole('option', { name: 'Continue Writing' }),
-      ).toBeVisible();
-      await expect(
-        page.getByRole('option', { name: 'Summarize' }),
-      ).toBeVisible();
-
-      await page.keyboard.press('Escape');
-
-      const editor = await writeInEditor({ page, text: 'Hello World' });
-      await editor.getByText('Hello World').selectText();
-
-      // Check from toolbar
-      await page.getByRole('button', { name: 'Ask AI' }).click();
-
-      await expect(
-        page.getByRole('option', { name: 'Improve Writing' }),
-      ).toBeVisible();
-      await expect(
-        page.getByRole('option', { name: 'Fix Spelling' }),
-      ).toBeVisible();
-      await expect(
-        page.getByRole('option', { name: 'Translate' }),
-      ).toBeVisible();
-
-      await page.getByRole('option', { name: 'Translate' }).click();
-      await page
-        .getByRole('textbox', { name: 'Ask anything...' })
-        .fill('Translate into french');
-      await page
-        .getByRole('textbox', { name: 'Ask anything...' })
-        .press('Enter');
-      await expect(editor.getByText('Albert AI')).toBeVisible();
-      await page
-        .locator('p.bn-mt-suggestion-menu-item-title')
-        .getByText('Accept')
-        .click();
-
-      await expect(editor.getByText('Bonjour le monde')).toBeVisible();
-
-      // Check Suggestion menu
-      await openSuggestionMenu({
-        page,
-      });
-      await expect(page.getByText('Write with AI')).toBeVisible();
-
-      // Reload the page to check that the AI change is still there
-      await page.goto(page.url());
-      await expect(editor.getByText('Bonjour le monde')).toBeVisible();
-    });
-
-    test('it reverts with the AI feature', async ({ page, browserName }) => {
-      await overrideConfig(page, {
-        AI_BOT: {
-          name: 'Albert AI',
-          color: '#8bc6ff',
-        },
-        AI_FEATURE_ENABLED: true,
-        AI_FEATURE_BLOCKNOTE_ENABLED: true,
-      });
-
-      await mockAIResponse(page);
-
-      await page.goto('/');
-
-      await createDoc(page, 'doc-ai', browserName, 1);
-
-      const editor = await writeInEditor({ page, text: 'Hello World' });
-      await editor.getByText('Hello World').selectText();
-
-      // Check from toolbar
-      await page.getByRole('button', { name: 'Ask AI' }).click();
-
-      await page.getByRole('option', { name: 'Translate' }).click();
-      await page
-        .getByRole('textbox', { name: 'Ask anything...' })
-        .fill('Translate into french');
-      await page
-        .getByRole('textbox', { name: 'Ask anything...' })
-        .press('Enter');
-      await expect(editor.getByText('Albert AI')).toBeVisible();
-      await expect(editor.getByText('Bonjour le monde')).toBeVisible();
-      await page
-        .locator('p.bn-mt-suggestion-menu-item-title')
-        .getByText('Revert')
-        .click();
-
-      await expect(editor.getByText('Hello World')).toBeVisible();
     });
 
     test('it checks the AI buttons feature legacy', async ({
@@ -390,80 +275,6 @@ if (process.env.IS_INSTANCE === 'true') {
       await page.getByRole('menuitem', { name: 'French', exact: true }).click();
 
       await expect(editor.getByText('Bonjour le monde')).toBeVisible();
-    });
-
-    test('it checks legacy AI Blocknote', async ({ page, browserName }) => {
-      const currentConfig = await getCurrentConfig(page);
-      test.skip(
-        !currentConfig.AI_FEATURE_ENABLED ||
-          !currentConfig.AI_FEATURE_BLOCKNOTE_ENABLED,
-        'Blocknote AI feature is not enabled',
-      );
-
-      /**
-       * Problem with the POSTHOG flags that keep false.
-       * In case the flag is present, we mock the response
-       */
-      await page.route(/flags\/\?v=2/, async (route) => {
-        const request = route.request();
-        if (request.method().includes('POST')) {
-          await route.fulfill({
-            json: {
-              errorsWhileComputingFlags: false,
-              flags: {
-                ai_blocknote: {
-                  key: 'ai_blocknote',
-                  enabled: true,
-                  variant: null,
-                  reason: {
-                    code: 'condition_match',
-                    condition_index: 5,
-                    description: 'Matched condition set 6',
-                  },
-                  metadata: {
-                    id: 147864,
-                    version: 47,
-                    description: null,
-                    payload: null,
-                  },
-                },
-              },
-              requestId: '2e3dc8be-d43c-4c9b-b497-c566f342904b',
-              evaluatedAt: 1775060096052,
-            },
-          });
-        } else {
-          await route.continue();
-        }
-      });
-
-      await createDoc(page, 'doc-editor-ai-BN-instance', browserName, 1);
-
-      const editor = await writeInEditor({ page, text: 'Hello World' });
-
-      await page.waitForTimeout(1000);
-
-      await editor.getByText('Hello World').selectText();
-
-      await page.getByRole('button', { name: 'Ask AI' }).click();
-      await page.getByRole('option', { name: 'Translate' }).click();
-      await page
-        .getByRole('textbox', { name: 'Ask anything...' })
-        .fill('Translate into french');
-      await page
-        .getByRole('textbox', { name: 'Ask anything...' })
-        .press('Enter');
-
-      await expect(
-        editor.getByText(currentConfig.AI_BOT.name || 'Docs AI'),
-      ).toBeVisible();
-      await expect(editor.getByText('Bonjour le monde')).toBeVisible();
-      await page
-        .locator('p.bn-mt-suggestion-menu-item-title')
-        .getByText('Revert')
-        .click();
-
-      await expect(editor.getByText('Hello World')).toBeVisible();
     });
   });
 }

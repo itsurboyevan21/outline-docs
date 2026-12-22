@@ -37,7 +37,6 @@ import { WebsocketProvider } from 'y-websocket';
 import * as Y from 'yjs';
 
 import { Box } from '@/components';
-import { useConfig } from '@/core';
 import { useCunninghamTheme } from '@/cunningham';
 import {
   DocsCommentsStyle,
@@ -53,9 +52,8 @@ import { OutlinePullMenu } from '@/docs/doc-outline/components/OutlinePullMenu';
 import { useOutlinePullShortcut } from '@/docs/doc-outline/hooks/useOutlinePullShortcut';
 import { avatarUrlFromName, useAuth } from '@/features/auth';
 import { useRightPanelStore } from '@/features/right-panel/stores/useRightPanelStore';
-import { useAnalytics } from '@/libs/Analytics';
 
-import { AI_FEATURE_FLAG, DEFAULT_LOCALE } from '../conf';
+import { DEFAULT_LOCALE } from '../conf';
 import {
   useHeadings,
   useScrollToBlockAnchor,
@@ -68,21 +66,19 @@ import { DocsEditorStyle } from '../styles';
 import { type DocsBlockNoteEditor } from '../types';
 import { randomColor, sanitizeColor } from '../utils';
 
-import BlockNoteAI from './AI';
 import { BlockNoteSuggestionMenu } from './BlockNoteSuggestionMenu';
 import { BlockNoteToolbar } from './BlockNoteToolBar/BlockNoteToolbar';
 import { DocsSideMenu } from './DocsSideMenu/DocsSideMenu';
 import { commentEditorSchema } from './commentEditorSchema';
 import {
   CalloutBlock,
+  ColumnBlock,
+  ColumnListBlock,
+  ColumnsStyle,
   DocChildrenBlock,
   PdfBlock,
   UploadLoaderBlock,
 } from './custom-blocks';
-const AIMenu = BlockNoteAI?.AIMenu;
-const AIMenuController = BlockNoteAI?.AIMenuController;
-const useAI = BlockNoteAI?.useAI;
-const localesBNAI = BlockNoteAI?.localesAI || {};
 import { createSafeCodeBlockSpec } from './custom-blocks/CodeBlock';
 import {
   InterlinkingLinkInlineContent,
@@ -91,12 +87,8 @@ import {
   getPastedDocInterlink,
   insertPastedDocInterlink,
 } from './custom-inline-content';
-import XLMultiColumn from './xl-multi-column';
 
-const localesBNMultiColumn = XLMultiColumn?.locales;
-const withMultiColumn = XLMultiColumn?.withMultiColumn;
-
-const baseBlockNoteSchema = withPageBreak(
+export const blockNoteSchema = withPageBreak(
   BlockNoteSchema.create({
     blockSpecs: {
       ...defaultBlockSpecs,
@@ -105,6 +97,8 @@ const baseBlockNoteSchema = withPageBreak(
       video: ReactVideoBlock(),
       callout: CalloutBlock(),
       codeBlock: createSafeCodeBlockSpec(),
+      column: ColumnBlock(),
+      columnList: ColumnListBlock(),
       diagram: createReactDiagramBlockSpec(),
       docChildren: DocChildrenBlock(),
       mathBlock: createReactMathBlockSpec(),
@@ -122,9 +116,6 @@ const baseBlockNoteSchema = withPageBreak(
     },
   }),
 );
-
-export const blockNoteSchema = (withMultiColumn?.(baseBlockNoteSchema) ||
-  baseBlockNoteSchema) as typeof baseBlockNoteSchema;
 
 /**
  * Let each block pick its direction from its own text, so Hebrew or Arabic
@@ -150,16 +141,6 @@ export const BlockNoteEditor = ({ doc, provider }: BlockNoteEditorProps) => {
     !i18n.resolvedLanguage || !(i18n.resolvedLanguage in localesBN)
       ? DEFAULT_LOCALE
       : i18n.resolvedLanguage;
-  const langLocalesBNMultiColumn =
-    !i18n.resolvedLanguage ||
-    !localesBNMultiColumn ||
-    !(i18n.resolvedLanguage in localesBNMultiColumn)
-      ? DEFAULT_LOCALE
-      : i18n.resolvedLanguage;
-  const langLocalesBNAI =
-    !i18n.resolvedLanguage || !(i18n.resolvedLanguage in localesBNAI)
-      ? DEFAULT_LOCALE
-      : i18n.resolvedLanguage;
   // The math and diagram blocks ship the same set of locales.
   const langLocalesBNMathDiagram =
     !i18n.resolvedLanguage || !(i18n.resolvedLanguage in mathLocales)
@@ -167,15 +148,6 @@ export const BlockNoteEditor = ({ doc, provider }: BlockNoteEditorProps) => {
       : i18n.resolvedLanguage;
 
   const { uploadFile } = useUploadFile(doc.id);
-  const conf = useConfig().data;
-  const { isFeatureFlagActivated } = useAnalytics();
-  const aiBlockNoteAllowed = !!(
-    conf?.AI_FEATURE_ENABLED &&
-    conf?.AI_FEATURE_BLOCKNOTE_ENABLED &&
-    isFeatureFlagActivated(AI_FEATURE_FLAG) &&
-    doc.abilities?.ai_proxy
-  );
-  const aiExtension = useAI?.(doc.id, aiBlockNoteAllowed);
 
   const collabName = user?.full_name || user?.email;
   const cursorName =
@@ -266,13 +238,6 @@ export const BlockNoteEditor = ({ doc, provider }: BlockNoteEditorProps) => {
           diagramLocales[
             langLocalesBNMathDiagram as keyof typeof diagramLocales
           ],
-        ...(localesBNMultiColumn && {
-          multi_column:
-            localesBNMultiColumn[
-              langLocalesBNMultiColumn as keyof typeof localesBNMultiColumn
-            ],
-          ai: localesBNAI?.[langLocalesBNAI as keyof typeof localesBNAI],
-        }),
       },
       pasteHandler: ({ event, editor: pasteEditor, defaultPasteHandler }) => {
         // Get clipboard data
@@ -323,7 +288,6 @@ export const BlockNoteEditor = ({ doc, provider }: BlockNoteEditorProps) => {
           schema: commentEditorSchema,
         }),
         InlineNodeCommentsExtension(),
-        ...(aiExtension ? [aiExtension] : []),
       ],
       _tiptapOptions: {
         extensions: [
@@ -349,11 +313,8 @@ export const BlockNoteEditor = ({ doc, provider }: BlockNoteEditorProps) => {
       domAttributes: blockNoteDomAttributes,
     }),
     [
-      aiExtension,
       cursorName,
       langLocalesBN,
-      langLocalesBNMultiColumn,
-      langLocalesBNAI,
       langLocalesBNMathDiagram,
       provider,
       uploadFile,
@@ -387,6 +348,7 @@ export const BlockNoteEditor = ({ doc, provider }: BlockNoteEditorProps) => {
   return (
     <Box ref={refEditorContainer} $height="100%">
       <DocsEditorStyle />
+      <ColumnsStyle />
       <DocsCommentsStyle
         canSeeComment={canSeeComment}
         currentUserAvatarUrl={currentUserAvatarUrl}
@@ -406,15 +368,11 @@ export const BlockNoteEditor = ({ doc, provider }: BlockNoteEditorProps) => {
         // To not clipped the floating part in the editor area
         portalElements={{ default: 'body' }}
       >
-        {aiBlockNoteAllowed && AIMenuController && AIMenu && (
-          <AIMenuController aiMenu={AIMenu} />
-        )}
         <BlockNoteSuggestionMenu
-          aiAllowed={aiBlockNoteAllowed}
           outlineAllowed={!!user && !!doc.abilities.update}
         />
         {!!user && !!doc.abilities.update && <OutlinePullMenu docId={doc.id} />}
-        <BlockNoteToolbar aiAllowed={aiBlockNoteAllowed} />
+        <BlockNoteToolbar />
         <DocsSideMenu />
         {showComments && <FloatingComposerController />}
         {showComments && !isCommentSideBarOpen && <FloatingThreadController />}
@@ -492,6 +450,7 @@ export const BlockNoteReader = ({
   return (
     <Box>
       <DocsEditorStyle />
+      <ColumnsStyle />
       <DocsCommentsStyle canSeeComment={false} />
       <BlockNoteView
         className="--docs--main-editor"
@@ -502,7 +461,7 @@ export const BlockNoteReader = ({
         slashMenu={false}
         comments={false}
       >
-        <BlockNoteToolbar aiAllowed={false} />
+        <BlockNoteToolbar />
       </BlockNoteView>
     </Box>
   );

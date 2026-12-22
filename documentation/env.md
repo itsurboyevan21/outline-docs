@@ -307,30 +307,23 @@ If you want to build the Docker image, this variable is used as an argument in t
 Example:
 
 ```bash
-docker build -f src/frontend/Dockerfile --target frontend-production --build-arg PUBLISH_AS_MIT=false docs-frontend:latest
+docker build -f src/frontend/Dockerfile --target frontend-production --build-arg API_ORIGIN=https://docs.example.com docs-frontend:latest
 ```
 
-If you want to build the front-end application using the yarn build command, you can edit the file `src/frontend/apps/impress/.env` with the `NODE_ENV=production` environment variable and modify it. Alternatively, you can use the listed environment variables with the prefix `NEXT_PUBLIC_` (for example, `NEXT_PUBLIC_PUBLISH_AS_MIT=false`).
+If you want to build the front-end application using the yarn build command, you can edit the file `src/frontend/apps/impress/.env` with the `NODE_ENV=production` environment variable and modify it. Alternatively, you can use the listed environment variables with the prefix `NEXT_PUBLIC_` (for example, `NEXT_PUBLIC_API_ORIGIN=https://docs.example.com`).
 
 Example:
 
 ```bash
 cd src/frontend/apps/impress
-NODE_ENV=production NEXT_PUBLIC_PUBLISH_AS_MIT=false yarn build
+NODE_ENV=production NEXT_PUBLIC_API_ORIGIN=https://docs.example.com yarn build
 ```
 
-| Option         | Description                                                                        | default |
-| -------------- | ---------------------------------------------------------------------------------- | ------- |
-| API_ORIGIN     | backend domain - it uses the current domain if not initialized                     |         |
-| SW_DEACTIVATED | To not install the service worker                                                  |         |
-| PUBLISH_AS_MIT | Removes packages whose licences are incompatible with the MIT licence (see  below) | true    |
+| Option         | Description                                                    | default |
+| -------------- | -------------------------------------------------------------- | ------- |
+| API_ORIGIN     | backend domain - it uses the current domain if not initialized |         |
+| SW_DEACTIVATED | To not install the service worker                              |         |
 
-Packages with licences incompatible with the MIT licence:
-
-* `xl-docx-exporter`: [GPL](https://github.com/TypeCellOS/BlockNote/blob/main/packages/xl-docx-exporter/LICENSE),
-* `xl-pdf-exporter`: [GPL](https://github.com/TypeCellOS/BlockNote/blob/main/packages/xl-pdf-exporter/LICENSE),
-* `xl-multi-column`: [GPL](https://github.com/TypeCellOS/BlockNote/blob/main/packages/xl-multi-column/LICENSE).
-
-In `.env.development`, `PUBLISH_AS_MIT` is set to `false`, allowing developers to test Docs with all its features.
-
-⚠️ If you run Docs in production with `PUBLISH_AS_MIT` set to `false` make sure you fulfill your BlockNote licensing or [subscription](https://www.blocknotejs.org/about#partner-with-us) obligations.
+The export to PDF, Word and OpenDocument and the columns are written in this
+repository on permissively licensed libraries. The frontend
+holds no GPL package, so there is no licence switch to set at build time.

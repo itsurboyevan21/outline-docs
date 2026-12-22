@@ -56,7 +56,7 @@ If you find an issue with the editor and are able to reproduce it on their [demo
 
 Please consider contributing to BlockNotejs, as a library, it's useful to many projects not just Docs.
 
-The project is licensed with Mozilla Public License Version 2.0 but be aware that [XL packages](https://github.com/TypeCellOS/BlockNote/blob/main/packages/xl-docx-exporter/LICENSE) are dual licensed with GNU GENERAL PUBLIC LICENSE Version 3 and proprietary license if you are a [sponsor](https://www.blocknotejs.org/pricing).
+BlockNote's core packages are licensed with Mozilla Public License Version 2.0. Its XL packages are GPL or proprietary and are not used by this project: do not add them.
 
 ### Coordination around issues
 
