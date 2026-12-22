@@ -43,13 +43,11 @@ vi.mock('@/docs/doc-management', () => ({
   useTrans: () => ({ untitledDocument: 'Untitled document' }),
 }));
 
-vi.mock('../hooks/', () => ({
-  default: {
-    useExportXL: () => ({
-      formats: [{ label: 'PDF', value: 'pdf', labelDescription: '.pdf' }],
-      docToBlob: mocks.docToBlob,
-    }),
-  },
+vi.mock('../hooks/useExportFiles', () => ({
+  useExportFiles: () => ({
+    formats: [{ label: 'PDF', value: 'pdf', labelDescription: '.pdf' }],
+    docToBlob: mocks.docToBlob,
+  }),
 }));
 
 vi.mock('../utils', async (importOriginal) => {

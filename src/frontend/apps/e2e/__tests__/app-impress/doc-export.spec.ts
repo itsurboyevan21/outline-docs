@@ -429,18 +429,11 @@ test.describe('Doc Export', () => {
     await expect(page.locator('#print-only-content-styles')).not.toBeAttached();
   });
 
-  test('it exports the doc to PDF and checks regressions', async ({
+  test('it exports every kind of block to PDF', async ({
     page,
     browserName,
-  }, testInfo) => {
+  }) => {
     test.slow();
-
-    // PDF Binary comparison is different depending on the browser used
-    // We only run this test on Chromium to avoid having to maintain
-    // multiple sets of PDF fixtures
-    if (browserName !== 'chromium') {
-      test.skip();
-    }
 
     const randomDoc = await overrideDocContent({ page, browserName });
 
@@ -455,18 +448,24 @@ test.describe('Doc Export', () => {
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toBe(`${randomDoc}.pdf`);
 
-    await page.waitForTimeout(3000);
-
     const pdfBuffer = await cs.toBuffer(await download.createReadStream());
+    const pdf = await new PDFParse({ data: pdfBuffer }).getText();
 
-    // If we need to update the PDF regression fixture, uncomment the line below
-    //await savePDFToAssetFolder(pdfBuffer, 'doc-export-regressions.pdf');
-
-    // Assert the generated PDF matches "assets/doc-export-regressions.pdf"
-    await comparePDFWithAssetFolder({
-      originPdfBuffer: pdfBuffer,
-      filename: 'doc-export-regressions.pdf',
-      testInfo,
-    });
+    // The fixture holds a page break
+    expect(pdf.total).toBeGreaterThanOrEqual(2);
+    for (const text of [
+      'Hello Heading 1',
+      'Checklist Item 2',
+      'Hello Quote',
+      'Numbered List Item 2',
+      'Bullet List Item 2',
+      'const a = 10;',
+      'Column 3 Text',
+      'Posologie',
+      '1440',
+      'copy/pasting out of doc',
+    ]) {
+      expect(pdf.text).toContain(text);
+    }
   });
 });

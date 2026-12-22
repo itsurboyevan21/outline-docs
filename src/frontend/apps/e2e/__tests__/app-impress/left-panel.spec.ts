@@ -25,7 +25,7 @@ test.describe('Left panel desktop', () => {
     await expect(leftPanel.getByLabel('Open help menu')).toBeVisible();
 
     await expect(leftPanel.getByTestId('header-logo-link')).toBeVisible();
-    await expect(leftPanel.locator('h1').getByText('Docs')).toHaveCSS(
+    await expect(leftPanel.locator('h1').getByText('Counterweight')).toHaveCSS(
       'font-family',
       /Roboto/i,
     );
@@ -47,7 +47,7 @@ test.describe('Left panel desktop', () => {
       theme_customization: {
         header: {
           icon: {
-            src: '/assets/icon-docs-dsfr-v2.svg',
+            src: '/assets/logo.png',
             style: {
               width: '100px',
               height: 'auto',
@@ -65,12 +65,12 @@ test.describe('Left panel desktop', () => {
 
     await expect(leftPanel.getByTestId('custom-testid-docs')).toHaveAttribute(
       'src',
-      '/assets/icon-docs-dsfr-v2.svg',
+      '/assets/logo.png',
     );
     // With withTitle: false, the h1 is kept for accessibility but visually hidden via sr-only
-    await expect(leftPanel.locator('h1').getByText('Docs')).toHaveClass(
-      /sr-only/,
-    );
+    await expect(
+      leftPanel.locator('h1').getByText('Counterweight'),
+    ).toHaveClass(/sr-only/);
   });
 
   test('checks the left panel is correctly overrided', async ({ page }) => {
@@ -79,7 +79,7 @@ test.describe('Left panel desktop', () => {
       theme_customization: {
         header: {
           icon: {
-            src: '/assets/logo-gouv.svg',
+            src: '/assets/logo.png',
             style: {
               width: '100px',
               height: 'auto',
@@ -99,7 +99,7 @@ test.describe('Left panel desktop', () => {
     });
 
     await expect(logoImage).not.toHaveAttribute('src', '/assets/icon-docs.svg');
-    await expect(logoImage).toHaveAttribute('src', '/assets/logo-gouv.svg');
+    await expect(logoImage).toHaveAttribute('src', '/assets/logo.png');
     await expect(logoImage).toHaveAttribute('alt', '');
   });
 

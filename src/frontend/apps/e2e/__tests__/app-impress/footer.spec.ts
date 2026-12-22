@@ -19,16 +19,11 @@ test.describe('Footer', () => {
       await page.goto('/');
       const footer = page.locator('footer').first();
 
-      await expect(footer.getByAltText('Docs Logo')).toBeVisible();
-      await expect(footer.getByRole('heading', { name: 'Docs' })).toBeVisible();
-
-      await expect(footer.getByRole('link', { name: 'GitHub' })).toBeVisible();
-      await expect(footer.getByRole('link', { name: 'DINUM' })).toBeVisible();
-      await expect(footer.getByRole('link', { name: 'ZenDiS' })).toBeVisible();
-
+      await expect(footer.getByAltText('Counterweight Logo')).toBeVisible();
       await expect(
-        footer.getByRole('link', { name: 'BlockNote.js' }),
+        footer.getByRole('heading', { name: 'Counterweight' }),
       ).toBeVisible();
+
       await expect(
         footer.getByRole('link', { name: 'Legal Notice' }),
       ).toBeVisible();
@@ -37,12 +32,6 @@ test.describe('Footer', () => {
       ).toBeVisible();
       await expect(
         footer.getByRole('link', { name: 'Accessibility' }),
-      ).toBeVisible();
-
-      await expect(
-        footer.getByText(
-          'Unless otherwise stated, all content on this site is under licence',
-        ),
       ).toBeVisible();
 
       // Check the translation
@@ -62,7 +51,7 @@ test.describe('Footer', () => {
         footer: {
           default: {
             logo: {
-              src: '/assets/logo-gouv.svg',
+              src: '/assets/icon-docs.svg',
               alt: 'Gouvernement Logo',
               style: { width: '220px', height: 'auto' },
             },
@@ -108,7 +97,9 @@ test.describe('Footer', () => {
 
     await expect(footer.getByAltText('Gouvernement Logo')).toBeVisible();
 
-    await expect(footer.getByRole('heading', { name: 'Docs' })).toBeHidden();
+    await expect(
+      footer.getByRole('heading', { name: 'Counterweight' }),
+    ).toBeHidden();
 
     await expect(
       footer.getByRole('link', { name: 'legifrance.gouv.fr' }),

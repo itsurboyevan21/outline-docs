@@ -20,6 +20,6 @@ test.describe('Offline', () => {
     await expect(
       page.getByRole('button', { name: 'Refresh page' }),
     ).toBeVisible();
-    await expect(page).toHaveTitle(/Offline \? - Docs/);
+    await expect(page).toHaveTitle(/Offline \? - Counterweight/);
   });
 });

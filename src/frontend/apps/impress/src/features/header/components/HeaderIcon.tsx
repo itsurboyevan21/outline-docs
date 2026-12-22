@@ -1,35 +1,13 @@
-import {
-  DotLottie,
-  DotLottieReact,
-  setWasmUrl,
-} from '@lottiefiles/dotlottie-react';
-import { useEffect, useState } from 'react';
 import { css } from 'styled-components';
 
+import IconDocs from '@/assets/icons/icon-docs.svg';
 import { Box } from '@/components/Box';
+import { PRODUCT_NAME } from '@/core/brand';
 
 import { useHideOnScroll } from '../hooks/useHideOnScroll';
 
-/**
- * The player fetches its wasm from jsdelivr/unpkg by default: let the bundler
- * emit it as a hashed asset of our origin instead, so that it always matches
- * the installed player and can be cached as immutable.
- */
-export const DOTLOTTIE_WASM_URL = new URL(
-  '@lottiefiles/dotlottie-web/dotlottie-player.wasm',
-  import.meta.url,
-).href;
-setWasmUrl(DOTLOTTIE_WASM_URL);
-
 export const HeaderIcon = () => {
   const isVisible = useHideOnScroll();
-  const [dotLottie, setDotLottie] = useState<DotLottie | null>(null);
-
-  useEffect(() => {
-    if (isVisible && dotLottie) {
-      dotLottie.play();
-    }
-  }, [isVisible, dotLottie]);
 
   return (
     <Box
@@ -48,12 +26,11 @@ export const HeaderIcon = () => {
         }
       `}
     >
-      <DotLottieReact
-        src="/assets/Docs-lottie.json"
-        autoplay={false}
-        loop={false}
-        dotLottieRefCallback={setDotLottie}
-        aria-label="Docs animated icon"
+      <IconDocs
+        role="img"
+        width={32}
+        height={32}
+        aria-label={`${PRODUCT_NAME} icon`}
       />
     </Box>
   );

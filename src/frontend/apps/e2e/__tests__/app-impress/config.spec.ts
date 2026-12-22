@@ -153,10 +153,20 @@ test.describe('Config: Not logged', () => {
 
     await page.goto('/');
 
-    await expect(
-      page.getByText('Collaborative writing, Simplified.'),
-    ).toHaveCSS('font-family', /Marianne/i, {
-      timeout: 10000,
-    });
+    // The themes share one font, so the brand colour tells them apart
+    await expect
+      .poll(
+        () =>
+          page
+            .getByText('Collaborative writing, Simplified.')
+            .evaluate((element) =>
+              getComputedStyle(element)
+                .getPropertyValue('--c--globals--colors--brand-500')
+                .trim()
+                .toLowerCase(),
+            ),
+        { timeout: 10000 },
+      )
+      .toBe('#4c6cef');
   });
 });

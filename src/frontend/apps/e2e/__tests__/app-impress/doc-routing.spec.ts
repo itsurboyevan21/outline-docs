@@ -222,7 +222,7 @@ test.describe('Doc Routing', () => {
       'content',
       'noindex',
     );
-    await expect(page).toHaveTitle(/401 Unauthorized - Docs/);
+    await expect(page).toHaveTitle(/401 Unauthorized - Counterweight/);
   });
 
   test('checks redirect if unsync version', async ({ page }) => {

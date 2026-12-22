@@ -55,8 +55,8 @@ export const DocsEditorStyle = createGlobalStyle`
     }
 
     /**
-    * To fix a visual bug with multi-column blocks
-    * The first block in a multi-column layout had a negative margin
+    * To fix a visual bug with blocks in columns
+    * The first block of a column had a negative margin
     * by default, causing layout issues. This rule resets the margin.
     * Still present in BlockNote 0.57.0
     * TODO: Check if Blocknote updates this behavior in future versions

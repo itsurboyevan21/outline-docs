@@ -24,9 +24,9 @@ import {
   DocsStyleSchema,
 } from '../types';
 
-import BlockNoteAI from './AI';
 import {
   getCalloutReactSlashMenuItems,
+  getColumnsSlashMenuItems,
   getDocChildrenReactSlashMenuItems,
   getPdfReactSlashMenuItems,
 } from './custom-blocks';
@@ -34,18 +34,10 @@ import {
   getLinksGroupTitle,
   useGetInterlinkingMenuItems,
 } from './custom-inline-content';
-import XLMultiColumn from './xl-multi-column';
-
-const getMultiColumnSlashMenuItems =
-  XLMultiColumn?.getMultiColumnSlashMenuItems;
-
-const getAISlashMenuItems = BlockNoteAI?.getAISlashMenuItems;
 
 export const BlockNoteSuggestionMenu = ({
-  aiAllowed,
   outlineAllowed = false,
 }: {
-  aiAllowed: boolean;
   outlineAllowed?: boolean;
 }) => {
   const editor = useBlockNoteEditor<
@@ -134,12 +126,11 @@ export const BlockNoteSuggestionMenu = ({
       defaultMenu,
       outlineItems,
       getPageBreakReactSlashMenuItems(editor),
-      getMultiColumnSlashMenuItems?.(editor) || [],
+      getColumnsSlashMenuItems(editor, t, basicBlocksName),
       getPdfReactSlashMenuItems(editor, t, fileBlocksName),
       getCalloutReactSlashMenuItems(editor, t, basicBlocksName),
       getMathSlashMenuItems(editor),
       getDiagramSlashMenuItems(editor),
-      aiAllowed && getAISlashMenuItems ? getAISlashMenuItems(editor) : [],
     );
 
     const index = combinedMenu.findIndex(
@@ -162,7 +153,6 @@ export const BlockNoteSuggestionMenu = ({
     t,
     fileBlocksName,
     basicBlocksName,
-    aiAllowed,
     outlineAllowed,
     getInterlinkingMenuItems,
   ]);

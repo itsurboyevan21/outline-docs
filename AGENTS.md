@@ -151,7 +151,7 @@ make i18n-compile       # Compile translations for all apps
 - **Version history**: built from the activity API of yhub, not from the backend
 - **State**: Zustand (broadcast store for cross-tab sync), TanStack React Query for server state
 - **UI**: `@gouvfr-lasuite/ui-components` + Cunningham design system, Mantine for BlockNote
-- **Export**: BlockNote XL packages (PDF, DOCX, ODT)
+- **Export**: our own writers in `features/docs/doc-export/own/` (PDF with pdfmake, DOCX with docx, ODT by hand). No BlockNote XL package (GPL) may be added: columns, export and AI are ours
 - **i18n**: i18next with Crowdin for community translations
 
 ### Collaboration Flow

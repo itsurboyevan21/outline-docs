@@ -75,7 +75,7 @@ These are the environment variables you can set for the `impress-backend` contai
 | DJANGO_CSRF_TRUSTED_ORIGINS                     | CSRF trusted origins                                                                                                                                                       | []                                                                      |
 | DJANGO_DATA_UPLOAD_MAX_MEMORY_SIZE              | The maximum size in bytes that a request body may be should be equal to the maximum between `DOCUMENT_IMAGE_MAX_SIZE` and `CONVERSION_FILE_MAX_SIZE`. See: https://docs.djangoproject.com/en/6.1/ref/settings/#data-upload-max-memory-size | 20 MB  |
 | DJANGO_EMAIL_BACKEND                            | Email backend library                                                                                                                                                      | django.core.mail.backends.smtp.EmailBackend                             |
-| DJANGO_EMAIL_BRAND_NAME                         | Brand name for email                                                                                                                                                       |                                                                         |
+| DJANGO_EMAIL_BRAND_NAME                         | Brand name for email                                                                                                                                                       | Counterweight                                                           |
 | DJANGO_EMAIL_FROM                               | Email address used as sender                                                                                                                                               | from@example.com                                                        |
 | DJANGO_EMAIL_HOST                               | Hostname of email                                                                                                                                                          |                                                                         |
 | DJANGO_EMAIL_HOST_PASSWORD                      | Password to authenticate with on the email host                                                                                                                            |                                                                         |
@@ -307,30 +307,31 @@ If you want to build the Docker image, this variable is used as an argument in t
 Example:
 
 ```bash
-docker build -f src/frontend/Dockerfile --target frontend-production --build-arg PUBLISH_AS_MIT=false docs-frontend:latest
+docker build -f src/frontend/Dockerfile --target frontend-production --build-arg API_ORIGIN=https://docs.example.com docs-frontend:latest
 ```
 
-If you want to build the front-end application using the yarn build command, you can edit the file `src/frontend/apps/impress/.env` with the `NODE_ENV=production` environment variable and modify it. Alternatively, you can use the listed environment variables with the prefix `NEXT_PUBLIC_` (for example, `NEXT_PUBLIC_PUBLISH_AS_MIT=false`).
+If you want to build the front-end application using the yarn build command, you can edit the file `src/frontend/apps/impress/.env` with the `NODE_ENV=production` environment variable and modify it. Alternatively, you can use the listed environment variables with the prefix `NEXT_PUBLIC_` (for example, `NEXT_PUBLIC_API_ORIGIN=https://docs.example.com`).
 
 Example:
 
 ```bash
 cd src/frontend/apps/impress
-NODE_ENV=production NEXT_PUBLIC_PUBLISH_AS_MIT=false yarn build
+NODE_ENV=production NEXT_PUBLIC_API_ORIGIN=https://docs.example.com yarn build
 ```
 
-| Option         | Description                                                                        | default |
-| -------------- | ---------------------------------------------------------------------------------- | ------- |
-| API_ORIGIN     | backend domain - it uses the current domain if not initialized                     |         |
-| SW_DEACTIVATED | To not install the service worker                                                  |         |
-| PUBLISH_AS_MIT | Removes packages whose licences are incompatible with the MIT licence (see  below) | true    |
+### Product name
 
-Packages with licences incompatible with the MIT licence:
+The name shown in the interface is set in one place,
+`src/frontend/apps/impress/src/core/brand.ts`. It defaults to `Counterweight`
+and can be changed for a build with `NEXT_PUBLIC_PRODUCT_NAME` (the `PRODUCT_NAME`
+build argument of the front-end image). The name used
+in emails is the back-end setting `DJANGO_EMAIL_BRAND_NAME`.
 
-* `xl-docx-exporter`: [GPL](https://github.com/TypeCellOS/BlockNote/blob/main/packages/xl-docx-exporter/LICENSE),
-* `xl-pdf-exporter`: [GPL](https://github.com/TypeCellOS/BlockNote/blob/main/packages/xl-pdf-exporter/LICENSE),
-* `xl-multi-column`: [GPL](https://github.com/TypeCellOS/BlockNote/blob/main/packages/xl-multi-column/LICENSE).
+| Option         | Description                                                    | default |
+| -------------- | -------------------------------------------------------------- | ------- |
+| API_ORIGIN     | backend domain - it uses the current domain if not initialized |         |
+| SW_DEACTIVATED | To not install the service worker                              |         |
 
-In `.env.development`, `PUBLISH_AS_MIT` is set to `false`, allowing developers to test Docs with all its features.
-
-⚠️ If you run Docs in production with `PUBLISH_AS_MIT` set to `false` make sure you fulfill your BlockNote licensing or [subscription](https://www.blocknotejs.org/about#partner-with-us) obligations.
+The export to PDF, Word and OpenDocument and the columns are written in this
+repository on permissively licensed libraries. The frontend
+holds no GPL package, so there is no licence switch to set at build time.

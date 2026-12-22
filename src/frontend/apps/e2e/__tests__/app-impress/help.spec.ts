@@ -357,7 +357,7 @@ test.describe('Help feature', () => {
 
       const modal = page.getByLabel('Apprenez les principes fondamentaux');
 
-      await expect(modal.getByText('Découvrez Docs')).toBeVisible();
+      await expect(modal.getByText('Découvrez Counterweight')).toBeVisible();
       await expect(
         modal.getByText(/Rédigez votre document facilement/).first(),
       ).toBeVisible();

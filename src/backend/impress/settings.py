@@ -542,7 +542,7 @@ class Base(Configuration):
 
     # Mail
     EMAIL_BACKEND = values.Value("django.core.mail.backends.smtp.EmailBackend")
-    EMAIL_BRAND_NAME = values.Value(None)
+    EMAIL_BRAND_NAME = values.Value("Counterweight")
     EMAIL_HOST = values.Value(None)
     EMAIL_HOST_USER = values.Value(None)
     EMAIL_HOST_PASSWORD = SecretFileValue(None)
@@ -1074,9 +1074,8 @@ class Base(Configuration):
     AI_FEATURE_ENABLED = values.BooleanValue(
         default=False, environ_name="AI_FEATURE_ENABLED", environ_prefix=None
     )
-    # Far better UI but more flaky for the moment
-    # ⚠️ GPL license, be sure to comply with the Blocknote license
-    # if you enable it (https://www.blocknotejs.org/)
+    # Unused by the frontend since the GPL BlockNote AI package was removed;
+    # only gates the `ai-proxy` endpoint.
     AI_FEATURE_BLOCKNOTE_ENABLED = values.BooleanValue(
         default=False, environ_name="AI_FEATURE_BLOCKNOTE_ENABLED", environ_prefix=None
     )

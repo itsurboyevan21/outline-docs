@@ -18,6 +18,6 @@ test.describe('401', () => {
     await expect(page.getByTestId('header-logo-link')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Try it now' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Sign in' })).toHaveCount(2);
-    await expect(page).toHaveTitle(/401 Unauthorized - Docs/);
+    await expect(page).toHaveTitle(/401 Unauthorized - Counterweight/);
   });
 });

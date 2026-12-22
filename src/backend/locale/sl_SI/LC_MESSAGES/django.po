@@ -717,7 +717,7 @@ msgstr "E-pošta z logotipom"
 
 #: core/templates/mail/html/template.html:220
 #: core/templates/mail/text/template.txt:15
-msgid " Docs, your new essential tool for organizing, sharing and collaborating on your documents as a team. "
+msgid " %(brandname)s, your new essential tool for organizing, sharing and collaborating on your documents as a team. "
 msgstr " Dokumenti, vaše novo bistveno orodje za organiziranje, skupno rabo in skupinsko sodelovanje pri dokumentih. "
 
 #: core/templates/mail/html/template.html:227

@@ -20,7 +20,7 @@ import { useEditorStore } from '@/docs/doc-editor/stores/useEditorStore';
 import { type Doc, useTrans } from '@/docs/doc-management';
 import { fallbackLng } from '@/i18n/config';
 
-import ModulesExport from '../hooks/';
+import { useExportFiles } from '../hooks/useExportFiles';
 import { downloadFile, getExportFilename } from '../utils';
 import { expandDocChildrenBlocks } from '../utils_doc_children';
 import {
@@ -29,8 +29,6 @@ import {
   improveHtmlAccessibility,
 } from '../utils_html';
 import { addMediaFilesToMarkdownZip } from '../utils_markdown';
-
-const useExportXL = ModulesExport?.useExportXL;
 
 interface ModalExportProps {
   onClose: () => void;
@@ -46,9 +44,9 @@ export const ModalExport = ({ onClose, doc }: ModalExportProps) => {
   const { untitledDocument } = useTrans();
   const mediaUrl = useMediaUrl();
   const selectRef = useRef<HTMLDivElement>(null);
-  const exportXL = useExportXL?.(doc, editor);
+  const exportFiles = useExportFiles(doc, editor);
   const [format, setFormat] = useState(
-    exportXL?.formats.find((opt) => opt.value === 'pdf')?.value || 'html',
+    exportFiles.formats.find((opt) => opt.value === 'pdf')?.value || 'html',
   );
 
   useEffect(() => {
@@ -62,7 +60,7 @@ export const ModalExport = ({ onClose, doc }: ModalExportProps) => {
   }, []);
 
   const formatSelect = useMemo(() => {
-    const formatOptions = (exportXL?.formats || []).concat([
+    const formatOptions = exportFiles.formats.concat([
       {
         label: t('Markdown', {
           description: 'Name of the Markdown export format',
@@ -97,7 +95,7 @@ export const ModalExport = ({ onClose, doc }: ModalExportProps) => {
         : labels.join('');
 
     return { formatOptions, formatLabels, allFormatsLabel };
-  }, [t, exportXL?.formats]);
+  }, [t, exportFiles.formats]);
 
   /** Exports the selected format and always releases the loading state. */
   async function onSubmit() {
@@ -119,7 +117,7 @@ export const ModalExport = ({ onClose, doc }: ModalExportProps) => {
       const filename = getExportFilename(documentTitle);
       let downloadExtension = format === 'markdown' ? 'md' : format;
 
-      let blobExport = await exportXL?.docToBlob(format, documentTitle);
+      let blobExport = await exportFiles.docToBlob(format, documentTitle);
 
       if (!blobExport && format === 'markdown') {
         const zip = new JSZip();

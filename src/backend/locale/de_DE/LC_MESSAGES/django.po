@@ -717,8 +717,8 @@ msgstr "Logo-E-Mail"
 
 #: core/templates/mail/html/template.html:220
 #: core/templates/mail/text/template.txt:15
-msgid " Docs, your new essential tool for organizing, sharing and collaborating on your documents as a team. "
-msgstr " Docs, Ihr neues unentbehrliches Werkzeug für die Organisation, den Austausch und die Zusammenarbeit in Ihren Dokumenten als Team. "
+msgid " %(brandname)s, your new essential tool for organizing, sharing and collaborating on your documents as a team. "
+msgstr " %(brandname)s, Ihr neues unentbehrliches Werkzeug für die Organisation, den Austausch und die Zusammenarbeit in Ihren Dokumenten als Team. "
 
 #: core/templates/mail/html/template.html:227
 #: core/templates/mail/text/template.txt:17

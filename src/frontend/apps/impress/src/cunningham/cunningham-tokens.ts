@@ -1589,9 +1589,8 @@ export const tokens = {
           },
           weights: { thin: 100, extrabold: 800 },
           families: {
-            accent:
-              'Marianne, Inter Variable, Roboto Flex Variable, sans-serif',
-            base: 'Marianne, Inter Variable, Roboto Flex Variable, sans-serif',
+            accent: 'Inter Variable, Roboto Flex Variable, sans-serif',
+            base: 'Inter Variable, Roboto Flex Variable, sans-serif',
           },
         },
         spacings: {

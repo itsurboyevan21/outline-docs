@@ -47,7 +47,7 @@
           />
           <mj-text font-family="Inter, sans-serif">
             {% blocktrans %}
-              Docs, your new essential tool for organizing, sharing and collaborating on your documents as a team.
+              {{ brandname }}, your new essential tool for organizing, sharing and collaborating on your documents as a team.
             {% endblocktrans %}
           </mj-text>
           <!-- Signature -->

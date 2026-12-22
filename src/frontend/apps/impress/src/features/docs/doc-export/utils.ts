@@ -1,12 +1,5 @@
-import {
-  COLORS_DEFAULT,
-  DefaultProps,
-  UnreachableCaseError,
-} from '@blocknote/core';
 import type { QueryClient } from '@tanstack/react-query';
 import { Canvg } from 'canvg';
-import { IParagraphOptions, ShadingType } from 'docx';
-import React from 'react';
 
 import { KEY_DOC, getDoc } from '@/docs/doc-management/api/useDoc';
 
@@ -15,23 +8,6 @@ const WINDOWS_RESERVED_FILENAME =
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
-
-/**
- * BlockNote types a block mapping as either a function, that renders the block
- * only, or a `{ withChildren }` mapping, that also renders its children.
- * Returns a default mapping of the first kind as a function, so that it can be
- * wrapped. Throws if BlockNote changes it to the second kind, as the wrapper
- * would then drop the children.
- */
-export const getBlockMappingFunction = <M>(
-  mapping: M,
-): Extract<M, (...args: never[]) => unknown> => {
-  if (typeof mapping !== 'function') {
-    throw new Error('This block mapping renders the children of the block');
-  }
-
-  return mapping as Extract<M, (...args: never[]) => unknown>;
-};
 
 /**
  * Text replacing an image that cannot be exported, followed by its caption,
@@ -304,118 +280,4 @@ export async function convertBlobToPng(
   } finally {
     bmp.close();
   }
-}
-
-/**
- * Converts BlockNote block props (background color, text color, alignment)
- * into a docx IParagraphOptions object for use with the docx exporter.
- *
- * @param props - Partial BlockNote default props.
- * @param colors - The color palette to resolve named colors.
- * @returns A docx paragraph options object with shading, run color, and alignment.
- */
-export function docxBlockPropsToStyles(
-  props: Partial<DefaultProps>,
-  colors: typeof COLORS_DEFAULT,
-): IParagraphOptions {
-  return {
-    shading:
-      props.backgroundColor === 'default' || !props.backgroundColor
-        ? undefined
-        : {
-            type: ShadingType.SOLID,
-            color: colors[props.backgroundColor].background.slice(1),
-          },
-    run:
-      props.textColor === 'default' || !props.textColor
-        ? undefined
-        : {
-            color: colors[props.textColor].text.slice(1),
-          },
-    alignment:
-      !props.textAlignment || props.textAlignment === 'left'
-        ? undefined
-        : props.textAlignment === 'center'
-          ? 'center'
-          : props.textAlignment === 'right'
-            ? 'right'
-            : props.textAlignment === 'justify'
-              ? 'distribute'
-              : (() => {
-                  throw new UnreachableCaseError(props.textAlignment);
-                })(),
-  };
-}
-
-// ODT helpers
-type OdtExporterLike = {
-  options?: { colors?: typeof COLORS_DEFAULT };
-  registerStyle: (fn: (name: string) => React.ReactNode) => string;
-};
-
-function isOdtExporterLike(value: unknown): value is OdtExporterLike {
-  return (
-    !!value &&
-    typeof (value as { registerStyle?: unknown }).registerStyle === 'function'
-  );
-}
-
-export function odtRegisterParagraphStyleForBlock(
-  exporter: unknown,
-  props: Partial<DefaultProps>,
-  options?: { paddingCm?: number; parentStyleName?: string },
-) {
-  if (!isOdtExporterLike(exporter)) {
-    throw new Error('Invalid ODT exporter: missing registerStyle');
-  }
-
-  const colors = exporter.options?.colors;
-
-  const bgColorHex =
-    props.backgroundColor && props.backgroundColor !== 'default' && colors
-      ? colors[props.backgroundColor].background
-      : undefined;
-
-  const textColorHex =
-    props.textColor && props.textColor !== 'default' && colors
-      ? colors[props.textColor].text
-      : undefined;
-
-  const foTextAlign =
-    !props.textAlignment || props.textAlignment === 'left'
-      ? 'start'
-      : props.textAlignment === 'center'
-        ? 'center'
-        : props.textAlignment === 'right'
-          ? 'end'
-          : 'justify';
-
-  const paddingCm = options?.paddingCm ?? 0.42; // ~1rem (16px)
-  const parentStyleName = options?.parentStyleName;
-
-  // registerStyle is available on ODT exporter; call through with React elements
-  const styleName = exporter.registerStyle((name: string) =>
-    React.createElement(
-      'style:style',
-      {
-        'style:name': name,
-        'style:family': 'paragraph',
-        ...(parentStyleName
-          ? { 'style:parent-style-name': parentStyleName }
-          : {}),
-      },
-      React.createElement('style:paragraph-properties', {
-        'fo:text-align': foTextAlign,
-        'fo:padding': `${paddingCm}cm`,
-        ...(bgColorHex ? { 'fo:background-color': bgColorHex } : {}),
-      }),
-      textColorHex
-        ? React.createElement('style:text-properties', {
-            'fo:color': textColorHex,
-          })
-        : undefined,
-    ),
-  );
-
-  return styleName;
 }

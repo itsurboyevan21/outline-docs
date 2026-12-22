@@ -20,7 +20,7 @@ const saveStorageState = async (
     // eslint-disable-next-line playwright/no-networkidle
     await page.goto('/', { waitUntil: 'networkidle' });
     await page.content();
-    await expect(page.getByText('Docs').first()).toBeVisible();
+    await expect(page.getByText('Counterweight').first()).toBeVisible();
 
     await SignIn(page, browserName);
 
