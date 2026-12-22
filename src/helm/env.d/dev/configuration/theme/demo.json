@@ -12,33 +12,8 @@
       "logo": {
         "src": "/assets/icon-docs.svg",
         "width": "54px",
-        "alt": "Docs Logo",
+        "alt": "Counterweight Logo",
         "withTitle": true
-      },
-      "externalLinks": [
-        {
-          "label": "GitHub",
-          "href": "https://github.com/suitenumerique/docs/"
-        },
-        {
-          "label": "DINUM",
-          "href": "https://www.numerique.gouv.fr/dinum/"
-        },
-        {
-          "label": "ZenDiS",
-          "href": "https://zendis.de/"
-        },
-        {
-          "label": "BlockNote.js",
-          "href": "https://www.blocknotejs.org/"
-        }
-      ],
-      "bottomInformation": {
-        "label": "Unless otherwise stated, all content on this site is under",
-        "link": {
-          "label": "licence etalab-2.0",
-          "href": "https://github.com/etalab/licence-ouverte/blob/master/LO.md"
-        }
       }
     },
     "en": {
@@ -55,14 +30,7 @@
           "label": "Accessibility",
           "href": "#"
         }
-      ],
-      "bottomInformation": {
-        "label": "Unless otherwise stated, all content on this site is under",
-        "link": {
-          "label": "licence MIT",
-          "href": "https://github.com/suitenumerique/docs/blob/main/LICENSE"
-        }
-      }
+      ]
     },
     "fr": {
       "legalLinks": [
@@ -78,14 +46,7 @@
           "label": "Accessibilité",
           "href": "#"
         }
-      ],
-      "bottomInformation": {
-        "label": "Sauf mention contraire, tout le contenu de ce site est sous",
-        "link": {
-          "label": "licence MIT",
-          "href": "https://github.com/suitenumerique/docs/blob/main/LICENSE"
-        }
-      }
+      ]
     },
     "de": {
       "legalLinks": [
@@ -101,14 +62,7 @@
           "label": "Barrierefreiheit",
           "href": "#"
         }
-      ],
-      "bottomInformation": {
-        "label": "Sofern nicht anders angegeben, steht der gesamte Inhalt dieser Website unter",
-        "link": {
-          "label": "licence MIT",
-          "href": "https://github.com/suitenumerique/docs/blob/main/LICENSE"
-        }
-      }
+      ]
     },
     "nl": {
       "legalLinks": [
@@ -124,14 +78,7 @@
           "label": "Toegankelijkheid",
           "href": "#"
         }
-      ],
-      "bottomInformation": {
-        "label": "Tenzij anders vermeld, is alle inhoud van deze site ondergebracht onder",
-        "link": {
-          "label": "licence MIT",
-          "href": "https://github.com/suitenumerique/docs/blob/main/LICENSE"
-        }
-      }
+      ]
     }
   },
   "header": {
@@ -146,33 +93,7 @@
       "withTitle": true
     }
   },
-  "waffle": {
-    "data": {
-      "services": [
-        {
-          "name": "Docs",
-          "url": "https://docs.numerique.gouv.fr/",
-          "maturity": "stable",
-          "logo": "https://lasuite.numerique.gouv.fr/assets/products/docs.svg"
-        },
-        {
-          "name": "Visio",
-          "url": "https://visio.numerique.gouv.fr/",
-          "maturity": "stable",
-          "logo": "https://lasuite.numerique.gouv.fr/assets/products/visio.svg"
-        },
-        {
-          "name": "Fichiers",
-          "url": "https://fichiers.numerique.gouv.fr/",
-          "maturity": "stable",
-          "logo": "https://lasuite.numerique.gouv.fr/assets/products/fichiers.svg"
-        }
-      ]
-    },
-    "showMoreLimit": 9
-  },
   "home": {
-    "with-proconnect": false,
     "icon-banner": {
       "src": "/assets/icon-docs.svg",
       "style": {

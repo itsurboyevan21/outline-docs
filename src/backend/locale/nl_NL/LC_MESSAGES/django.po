@@ -724,8 +724,8 @@ msgstr "Logo email"
 
 #: core/templates/mail/html/template.html:220
 #: core/templates/mail/text/template.txt:15
-msgid " Docs, your new essential tool for organizing, sharing and collaborating on your documents as a team. "
-msgstr " Docs, jouw nieuwe essentiële tool voor het organiseren, delen en collaboreren van documenten als team. "
+msgid " %(brandname)s, your new essential tool for organizing, sharing and collaborating on your documents as a team. "
+msgstr " %(brandname)s, jouw nieuwe essentiële tool voor het organiseren, delen en collaboreren van documenten als team. "
 
 #: core/templates/mail/html/template.html:227
 #: core/templates/mail/text/template.txt:17

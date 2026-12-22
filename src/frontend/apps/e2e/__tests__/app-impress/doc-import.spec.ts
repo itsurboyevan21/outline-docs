@@ -94,9 +94,7 @@ test.describe('Doc Import', () => {
       /* eslint-disable playwright/no-conditional-expect */
       if (isMDCheck && process.env.IS_INSTANCE !== 'true') {
         await expect(
-          editor.locator(
-            'img[src="http://localhost:3000/assets/logo-suite-numerique.png"]',
-          ),
+          editor.locator('img[src="http://localhost:3000/assets/logo.png"]'),
         ).toBeVisible();
         await expect(
           editor.locator(

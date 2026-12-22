@@ -20,7 +20,7 @@ test.describe('500', () => {
     await expect(
       page.getByRole('button', { name: 'Refresh page' }),
     ).toBeVisible();
-    await expect(page).toHaveTitle(/Error 500 - Docs/);
+    await expect(page).toHaveTitle(/Error 500 - Counterweight/);
 
     const reloaded = page.waitForEvent('load');
     await page.getByRole('button', { name: 'Refresh page' }).click();

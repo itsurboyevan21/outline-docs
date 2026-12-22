@@ -6,7 +6,7 @@ import { css } from 'styled-components';
 import { Box, Icon, Text } from '@/components';
 import { useConfig } from '@/core';
 import { useCunninghamTheme } from '@/cunningham';
-import { ProConnectButton, gotoLogin } from '@/features/auth';
+import { gotoLogin } from '@/features/auth';
 import { useResponsiveStore } from '@/stores';
 
 import banner from '../assets/banner.jpg';
@@ -18,7 +18,6 @@ export default function HomeBanner() {
   const { spacingsTokens } = useCunninghamTheme();
   const { isMobile, isSmallMobile } = useResponsiveStore();
   const { data: config } = useConfig();
-  const withProConnect = config?.theme_customization?.home?.['with-proconnect'];
   const icon = config?.theme_customization?.home?.['icon-banner'];
 
   return (
@@ -86,18 +85,14 @@ export default function HomeBanner() {
               { description: 'Subtitle of the home page headline' },
             )}
           </Text>
-          {withProConnect ? (
-            <ProConnectButton />
-          ) : (
-            <Button
-              onClick={() => gotoLogin()}
-              icon={<Icon iconName="bolt" $color="white" />}
-            >
-              {t('Start Writing', {
-                description: 'Call-to-action button of the home page',
-              })}
-            </Button>
-          )}
+          <Button
+            onClick={() => gotoLogin()}
+            icon={<Icon iconName="bolt" $color="white" />}
+          >
+            {t('Start Writing', {
+              description: 'Call-to-action button of the home page',
+            })}
+          </Button>
         </Box>
         {!isMobile && (
           <Image

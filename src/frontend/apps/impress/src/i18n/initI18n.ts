@@ -2,6 +2,8 @@ import i18next from 'i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 import { initReactI18next } from 'react-i18next';
 
+import { brandText } from '@/core/brand';
+
 import { fallbackLng } from './config';
 import resources from './translations.json';
 
@@ -16,8 +18,16 @@ if (!isInitialized && !i18next.isInitialized) {
   i18next
     .use(LanguageDetector)
     .use(initReactI18next)
+    .use({
+      // The product name is swapped in every text, whatever its language
+      type: 'postProcessor',
+      name: 'brand',
+      process: (value: string) =>
+        typeof value === 'string' ? brandText(value) : value,
+    })
     .init({
       resources,
+      postProcess: ['brand'],
       fallbackLng,
       debug: false,
       detection: {

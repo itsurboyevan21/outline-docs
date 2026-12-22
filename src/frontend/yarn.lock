@@ -2762,18 +2762,6 @@
     "@solid-primitives/refs" "^1.0.5"
     "@solid-primitives/utils" "^6.2.1"
 
-"@lottiefiles/dotlottie-react@^0.22.0":
-  version "0.22.3"
-  resolved "https://registry.yarnpkg.com/@lottiefiles/dotlottie-react/-/dotlottie-react-0.22.3.tgz#90eaba21a9cceced9170165513ab62d6dbf463c2"
-  integrity sha512-TBcQsb7FqprGEKsn8D1w+HGINz9t8LAz1wgcYVej4I964SbwzDPxnuCoGV/c8WIdIxn/XAmDRzSXQljSRpOtsA==
-  dependencies:
-    "@lottiefiles/dotlottie-web" "0.83.2"
-
-"@lottiefiles/dotlottie-web@0.83.2":
-  version "0.83.2"
-  resolved "https://registry.yarnpkg.com/@lottiefiles/dotlottie-web/-/dotlottie-web-0.83.2.tgz#6e8afa73d04c1a7457d1ee5e2376290e4792dcbd"
-  integrity sha512-MMI4RVcFtB5Vjv9mwbP8oWsSqy4N7GO2P+jwHVLo4GjbYAdR4Z7seK3rR7YefpcfayWrsQogaORMBzv6YFWntQ==
-
 "@mantine/core@9.8.3":
   version "9.8.3"
   resolved "https://registry.yarnpkg.com/@mantine/core/-/core-9.8.3.tgz#55bc1b8945ef5e5ecc6a84c77c29e9344a5c76cc"

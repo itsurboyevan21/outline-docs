@@ -319,6 +319,14 @@ cd src/frontend/apps/impress
 NODE_ENV=production NEXT_PUBLIC_API_ORIGIN=https://docs.example.com yarn build
 ```
 
+### Product name
+
+The name shown in the interface is set in one place,
+`src/frontend/apps/impress/src/core/brand.ts`. It defaults to `Counterweight`
+and can be changed for a build with `NEXT_PUBLIC_PRODUCT_NAME` (the `PRODUCT_NAME`
+build argument of the front-end image). The name used
+in emails is the back-end setting `DJANGO_EMAIL_BRAND_NAME`.
+
 | Option         | Description                                                    | default |
 | -------------- | -------------------------------------------------------------- | ------- |
 | API_ORIGIN     | backend domain - it uses the current domain if not initialized |         |

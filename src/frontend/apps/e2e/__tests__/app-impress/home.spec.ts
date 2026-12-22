@@ -22,43 +22,6 @@ test.describe('Home page', () => {
 
     // Check the titles
     const h2 = page.locator('h2');
-    await expect(h2.getByText('Govs ❤️ Open Source.')).toBeVisible();
-    await expect(page.getByText('Docs is built on top of')).toBeVisible();
-    await expect(
-      page.getByRole('link', {
-        name: 'Django Rest Framework',
-      }),
-    ).toHaveAttribute('href', 'https://www.django-rest-framework.org/');
-    await expect(page.getByText('You can easily self-host Docs')).toBeVisible();
-    await expect(
-      page.getByRole('link', {
-        name: 'documentation',
-        exact: true,
-      }),
-    ).toHaveAttribute(
-      'href',
-      'https://github.com/suitenumerique/docs/tree/main/documentation/installation',
-    );
-    await expect(
-      page
-        .getByRole('link', {
-          name: 'licence',
-        })
-        .first(),
-    ).toHaveAttribute(
-      'href',
-      'https://github.com/suitenumerique/docs/blob/main/LICENSE',
-    );
-    await expect(
-      page.getByText('Docs is the result of a joint effort lead by the French'),
-    ).toBeVisible();
-    await expect(
-      page
-        .getByRole('link', {
-          name: 'Zendis',
-        })
-        .first(),
-    ).toHaveAttribute('href', 'https://zendis.de/');
     await expect(
       h2.getByText('Collaborative writing, Simplified.'),
     ).toBeVisible();
@@ -99,12 +62,12 @@ test.describe('Home page', () => {
         },
         header: {
           logo: {
-            src: '/assets/logo-gouv.svg',
+            src: '/assets/icon-docs.svg',
             alt: 'Gouvernement Logo',
             style: { width: '110px', height: 'auto' },
           },
           icon: {
-            src: '/assets/icon-docs-dsfr-v2.png',
+            src: '/assets/logo.png',
             style: {
               width: '100px',
               height: 'auto',
@@ -114,7 +77,6 @@ test.describe('Home page', () => {
           },
         },
         home: {
-          'with-proconnect': true,
           'icon-banner': {
             src: '/assets/icon-docs.svg',
             style: {
@@ -150,7 +112,6 @@ test.describe('Home page', () => {
 
     // Check the titles
     const h2 = page.locator('h2');
-    await expect(h2.getByText('Govs ❤️ Open Source.')).toBeVisible();
     await expect(
       h2.getByText('Collaborative writing, Simplified.'),
     ).toBeVisible();
@@ -166,11 +127,8 @@ test.describe('Home page', () => {
     ).toBeVisible();
 
     await expect(
-      page.getByText('Docs is already available, log in to use it now.'),
+      page.getByRole('button', { name: 'Start Writing' }),
     ).toBeVisible();
-    await expect(
-      page.getByRole('button', { name: 'Proconnect Login' }),
-    ).toHaveCount(2);
 
     await expect(footer).toBeVisible();
   });

@@ -30,7 +30,6 @@ interface ThemeCustomization {
     };
   };
   home: {
-    'with-proconnect'?: boolean;
     'icon-banner'?: Imagetype;
   };
   onboarding?: {

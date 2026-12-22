@@ -28,6 +28,8 @@ and this project adheres to
 
 ### Changed
 
+- 💄(frontend) name the product Counterweight, with our own mark, and drop
+  the French government font, logos, login button and home section
 - 🔥(frontend) remove the GPL BlockNote XL packages (AI menu, columns,
   exporters) and the `PUBLISH_AS_MIT` build switch
 - 🐛(frontend) stop turning dollar amounts into inline formulas

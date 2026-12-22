@@ -35,16 +35,6 @@ const themeDefault = {
 const themesDSFRLight = getUIKitThemesFromGlobals(dsfrGlobals, {
   prefix: 'dsfr',
   variants: ['light'],
-  overrides: {
-    globals: {
-      font: {
-        families: {
-          base: 'Marianne, Inter Variable, Roboto Flex Variable, sans-serif',
-          accent: 'Marianne, Inter Variable, Roboto Flex Variable, sans-serif',
-        },
-      },
-    },
-  },
 });
 
 const themesDSFR = {
